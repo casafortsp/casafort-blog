@@ -1,0 +1,89 @@
+# Blog CASA FORT
+
+Blog da CASA FORT Cooperativa Habitacional, publicado em **https://blog.casafortsp.com.br** pelo GitHub Pages.
+
+Cada post vira uma página HTML própria (com título, descrição, Open Graph e dados estruturados JSON-LD), e o build também gera a home, `sitemap.xml`, `robots.txt`, `feed.xml` e `404.html`. Não há dependências: só Node 22.
+
+## Como publicar um post novo
+
+1. Crie `posts/<slug>.html`. O nome do arquivo é a URL: `posts/meu-post.html` vira `blog.casafortsp.com.br/meu-post/`. Use só letras minúsculas, números e hífen.
+2. Faça commit na branch `main`. O GitHub Actions gera o site e publica em 1 a 2 minutos.
+
+Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em HTML.
+
+```html
+---
+{
+ "title": "Título completo que aparece no post e nos cards",
+ "seo": "Título para o Google (até 60 caracteres)",
+ "desc": "Meta descrição para o Google (até 160 caracteres).",
+ "kw": "palavra-chave principal",
+ "ex": "Resumo curto que aparece nos cards da home.",
+ "date": "2026-12-10",
+ "cat": "Núcleo Peruíbe",
+ "kind": "Notícia",
+ "img": "hero-peruibe.webp",
+ "pos": "center",
+ "min": 4,
+ "faq": [["Pergunta?", "Resposta."]],
+ "src": [["Nome da fonte (dd/mm/aaaa)", "https://link-da-fonte"]]
+}
+---
+<p class="lede">Primeiro parágrafo, em destaque.</p>
+<h2>Intertítulo</h2>
+<p>Texto...</p>
+```
+
+### Campos
+
+| Campo | Obrigatório | O que é |
+|---|---|---|
+| `title` | sim | Título do post |
+| `seo` | sim | `<title>` da página, até 60 caracteres |
+| `desc` | sim | Meta descrição, até 160 caracteres |
+| `ex` | sim | Resumo dos cards |
+| `date` | sim | `AAAA-MM-DD`. Data futura = post agendado: só aparece a partir desse dia (o site é reconstruído todo dia às 6h de Brasília) |
+| `cat` | sim | `Núcleo Peruíbe`, `Núcleo Leste SP` ou `Cooperativa` |
+| `kind` | sim | `Notícia` ou `Guia` (muda o botão do card) |
+| `kw` | não | Palavra-chave principal |
+| `img` | não | Foto de `static/img/` para o topo e o card. Posts de `Núcleo Leste SP` usam card sem foto |
+| `pos` | não | Enquadramento da foto (`center`, `60% center`...) |
+| `min` | não | Minutos de leitura |
+| `faq` | não | Perguntas frequentes (vira FAQPage no Google) |
+| `src` | não | Fontes consultadas |
+| `updated` | não | Data da última atualização (`AAAA-MM-DD`) |
+| `draft` | não | `true` para não publicar |
+| `rank` | não | Ordem fixa dos posts antigos; posts novos não precisam |
+
+### Blocos de HTML disponíveis no corpo
+
+- `<p class="lede">` parágrafo de abertura
+- `<div class="lead-stamp"><strong>Título</strong><span>Texto</span></div>` caixa de destaque
+- `<ul>`, `<h2>`, `<h3>`, `<strong>`, links internos como `<a href="/outro-slug/">`
+- Imagem: `<figure><img src="/img/arquivo.webp" alt="descrição"><figcaption><span>Legenda</span><b>Crédito</b></figcaption></figure>`
+- Tabela comparativa: `<div class="scroll"><table class="compare">...</table></div>`
+
+## Regras de texto
+
+- Use **"adquirir um imóvel" / "aquisição"**, nunca "comprar" / "compra" (compras da própria cooperativa, como terreno e materiais, podem ficar como "compra").
+- Tom jornalístico e fácil de entender. Só fatos com fonte; nada de números inventados.
+- Cada card tem a etiqueta "Tipo · Núcleo" (`kind` · `cat`), o botão "Ler notícia/Ler guia" e a data.
+
+## Ordem da home
+
+Os 3 primeiros posts são do litoral/cooperativa (o primeiro vira o destaque); depois a lista alterna Zona Leste e litoral. Em cada grupo, o mais recente vem primeiro.
+
+## Rodar no computador
+
+```sh
+node build.mjs        # gera _site/
+npx serve _site       # opcional, para ver no navegador
+```
+
+## Estrutura
+
+- `posts/` um arquivo por post
+- `static/img/` fotos e ícones (copiados para `/img/`)
+- `src/site.css` CSS do site principal (casafortsp.com.br), `src/blog.css` camada do blog, `src/blog.js` menu, filtro e formulário
+- `build.mjs` gerador
+- `.github/workflows/deploy.yml` build e publicação no GitHub Pages
