@@ -34,8 +34,8 @@ Os temas marcados **[Estatuto]** explicam regras do Estatuto Social e do Regimen
 |---|---|---|---|---|---|---|
 | 2026-12-07 | seg | Cooperativa | Guia | **Marca** · Casa Fort é confiável? O que verificar antes de entrar na cooperativa | casa fort é confiável | Post de marca: documentos públicos, CNPJ, lei das cooperativas, como checar |
 | 2026-12-09 | qua | Cooperativa | Guia | **Marca** · Como funciona a Casa Fort: da inscrição à entrega das chaves | como funciona a casa fort | Post de marca com base no Regimento Interno 2026: 2 núcleos, inscrição, quotas, 4 formas de contemplação e entrega (visão geral) |
-| 2026-12-11 | sex | Núcleo Peruíbe | Guia | **Marca** · Casa Fort Peruíbe: tudo sobre o Condomínio Casa Fort Peruíbe I | casa fort peruíbe | Post de marca: condomínio, lazer e localização (site) + apartamento de referência do Núcleo Peruíbe e subsede em Peruíbe (ficha do Estatuto, item 2) |
-| 2026-12-14 | seg | Núcleo Leste SP | Guia | **Marca** · Casa Fort Zona Leste: o núcleo da Fazenda Aricanduva | casa fort zona leste | Post de marca: o núcleo, a região e o transporte + apartamento de referência do Núcleo Leste e subsede na Fazenda Aricanduva (ficha do Estatuto, item 2) |
+| 2026-12-11 | sex | Núcleo Peruíbe | Guia | **Marca** · Casa Fort Peruíbe: tudo sobre o Condomínio Casa Fort Peruíbe I | casa fort peruíbe | Post de marca: condomínio, lazer e localização (site) + planta base do Núcleo Peruíbe (pode ter variações; as plantas dos posts já publicados estão corretas) e subsede em Peruíbe (ficha do Estatuto, item 2) |
+| 2026-12-14 | seg | Núcleo Leste SP | Guia | **Marca** · Casa Fort Zona Leste: o núcleo da Fazenda Aricanduva | casa fort zona leste | Post de marca: o núcleo, a região e o transporte + planta base do Núcleo Leste (pode ter variações) e subsede na Fazenda Aricanduva (ficha do Estatuto, item 2) |
 | 2026-12-16 | qua | Cooperativa | Guia | **Marca** · Casa Fort Cooperativa Habitacional: fundação, registro e endereços oficiais | casa fort cooperativa habitacional | Post de marca com base no Estatuto 2026 (Art. 1º a 4º): fundação em 2021, CNPJ, Lei 5.764/71, sede e subsedes Núcleo Leste e Núcleo Peruíbe |
 | 2026-12-18 | sex | Núcleo Peruíbe | Notícia | Operação Verão em Peruíbe: segurança, salva-vidas e serviços na temporada | operação verão peruíbe | Início da temporada de verão (21/12) |
 | 2026-12-21 | seg | Núcleo Leste SP | Notícia | Natal e Ano-Novo: como funcionam Metrô, CPTM e ônibus na Zona Leste | metrô horário fim de ano | Horários especiais de fim de ano |
@@ -83,5 +83,5 @@ Os temas marcados **[Estatuto]** explicam regras do Estatuto Social e do Regimen
 - Cooperativa habitacional ou consórcio imobiliário: qual a diferença? (kw: cooperativa ou consórcio imobiliário)
 - Lei das cooperativas (Lei 5.764/71) explicada em linguagem simples (kw: lei 5.764/71 cooperativa habitacional)
 - Minha Casa, Minha Vida Entidades: como funciona a modalidade para cooperativas (kw: minha casa minha vida entidades)
-- [Estatuto] Apartamento de referência da Casa Fort: como são as plantas mínimas em Peruíbe (66,92 m²) e na Zona Leste (50 m²) (kw: apartamento casa fort)
+- [Estatuto] Apartamento de referência da Casa Fort: a planta base de cada núcleo (pode ter variações) (kw: apartamento casa fort)
 - [Estatuto] Direitos e deveres do sócio cooperado na Casa Fort, artigo por artigo (kw: direitos do cooperado casa fort)
