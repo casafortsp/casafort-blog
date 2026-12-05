@@ -6,7 +6,8 @@ Use esta ficha como **única fonte** para regras da Casa Fort nos posts marcados
 **Regras de uso**
 - Só escreva regras que estão abaixo, citando o artigo (ex.: "segundo o Art. 8º do Estatuto Social"). Não complete lacunas nem dê interpretação jurídica.
 - Tom formal, mas simples: explique cada termo técnico na primeira vez (quota-parte, integralizar, sócio cooperado, contemplação, assembleia, quórum).
-- Pode citar percentuais, prazos, multas e quantidade de quotas como estão aqui. **Não calcule valores em reais** (parcelas, total a pagar) e não cite o capital social mínimo da cooperativa (o documento tem uma divergência nesse número).
+- Pode citar percentuais, prazos, multas e quantidade de quotas como estão aqui. **Não calcule valores em reais** (parcelas, total a pagar) e não cite o capital social mínimo da cooperativa (o Art. 7º do Estatuto será corrigido).
+- Use sempre o nome atual, CASA FORT COOPERATIVA HABITACIONAL. O Regimento Eleitoral cita "Fort Leste Cooperativa Habitacional" porque foi escrito antes da mudança da razão social: não use esse nome.
 - Use "adquirir"/"aquisição" para o imóvel. Onde o documento fala em "escritura de venda e compra" ou "comprador", escreva "escritura definitiva" e "adquirente".
 - Termine com: "Este texto resume regras do Estatuto Social e do Regimento Interno da Casa Fort (versão 2026). Em caso de dúvida, vale o texto oficial, entregue a todo interessado na inscrição (Regimento, Art. I, cl. 2ª)."
 
@@ -30,7 +31,7 @@ Use esta ficha como **única fonte** para regras da Casa Fort nos posts marcados
 - Unidade de referência, Núcleo Leste de São Paulo (Anexo): apartamento em condomínio, área privativa total de 50 m²: 2 dormitórios de 7,62 m², hall íntimo, banheiro de 2,53 m², cozinha americana de 4,30 m², área de serviço de 2,32 m², hall de entrada, sala de estar/jantar de 13,47 m², varanda de 3,53 m².
 - Área comum nos dois núcleos: vaga de estacionamento, salão de festas e playground.
 - Acabamento: piso e paredes das áreas molhadas em cerâmica; demais cômodos com piso preparado para carpete e paredes em pintura látex; louças, metais, elétrica e hidráulica instalados conforme ABNT; piso intertravado nas áreas descobertas.
-- São parâmetros **mínimos** (Anexo).
+- São plantas **base**, com parâmetros mínimos (Anexo), e podem ter variações. As plantas e tipos de apartamento descritos nos posts já publicados do Condomínio CASA FORT Peruíbe I (ex.: `/2-ou-3-dorms/`, `/lazer-do-condominio/`) estão corretos (confirmado pelo Luiz em 05/12/2026). Ao falar das plantas do Anexo, diga que são a planta base do Regimento e que os empreendimentos podem ter variações; nunca diga que um empreendimento tem só o que está no Anexo.
 
 ## 3. Como entrar (Estatuto, Art. 12 a 14; Regimento, Art. I e II)
 - Pode se associar qualquer pessoa física capaz, maior de 18 anos ou emancipada, sem discriminação política, religiosa, racial ou social.
