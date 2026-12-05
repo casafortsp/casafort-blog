@@ -2,6 +2,16 @@
 
 Cronograma aprovado pelo Luiz para a tarefa agendada que escreve um post toda segunda, quarta e sexta às 7h13 (Brasília) e abre um pull request.
 
+## SEO obrigatório em todo post: "Casa Fort cooperativa habitacional"
+
+Além da palavra-chave do tema, **todo post** (de qualquer categoria) trabalha a expressão **Casa Fort cooperativa habitacional**, de forma natural, sem repetir à toa:
+
+- `kw`: a palavra-chave do tema, vírgula, `casa fort cooperativa habitacional` (ex.: `"lama negra peruíbe, casa fort cooperativa habitacional"`).
+- `desc` (meta descrição): cite "Casa Fort" ou "CASA FORT Cooperativa Habitacional" sempre que couber nos 160 caracteres.
+- Corpo: a expressão completa aparece pelo menos 2 vezes, uma delas no parágrafo final que liga o assunto à cooperativa, e de preferência num intertítulo `<h2>` (ex.: "O que isso muda para quem está na Casa Fort cooperativa habitacional").
+- Um link interno para um post de marca (ex.: `/casa-fort-e-confiavel/` ou `/como-funciona-a-casa-fort/`, quando existirem) ou para `/cooperativa-habitacional-o-que-e/`.
+- Tamanho máximo do `seo` (60) continua valendo: a palavra-chave do tema vem primeiro no título.
+
 ## Como a tarefa usa esta pauta
 
 1. Procure a linha com a data de hoje (America/Sao_Paulo). Escreva esse tema, com essa categoria, tipo e palavra-chave.

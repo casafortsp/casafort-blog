@@ -66,6 +66,7 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 ## Regras de texto
 
 - Use **"adquirir um imóvel" / "aquisição"**, nunca "comprar" / "compra" (compras da própria cooperativa, como terreno e materiais, podem ficar como "compra").
+- **SEO da marca em todo post:** além da palavra-chave do tema, use a expressão "Casa Fort cooperativa habitacional" no `kw` (depois da vírgula), pelo menos 2 vezes no corpo (incluindo o parágrafo final) e "Casa Fort" na `desc` quando couber. Detalhes em `PAUTA.md`.
 - Tom jornalístico e fácil de entender. Só fatos com fonte; nada de números inventados.
 - Cada card tem a etiqueta "Tipo · Núcleo" (`kind` · `cat`), o botão "Ler notícia/Ler guia" e a data.
 
