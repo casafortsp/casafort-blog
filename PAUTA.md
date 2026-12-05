@@ -18,7 +18,7 @@ Os temas marcados **[Estatuto]** explicam regras do Estatuto Social e do Regimen
 
 - A **única fonte** das regras é [`fontes/estatuto-casa-fort.md`](fontes/estatuto-casa-fort.md). Cite o artigo de cada regra. Não invente, não complete lacunas e não dê interpretação jurídica.
 - Explique cada termo técnico na primeira vez que aparecer (quota-parte, integralizar, sócio cooperado, quórum).
-- Siga as "Regras de uso" no topo da ficha (sem o valor de referência do Anexo; "escritura definitiva" em vez de "escritura de venda e compra"; parágrafo final indicando o texto oficial).
+- Siga as "Regras de uso" no topo da ficha (percentuais, prazos e quotas podem; valores em reais calculados não; "escritura definitiva" e "adquirente"; parágrafo final indicando o texto oficial).
 - cat `Cooperativa`, kind `Guia`, "Casa Fort" no título. Retire o prefixo "[Estatuto]" do título publicado.
 
 ## Como a tarefa usa esta pauta
@@ -33,10 +33,10 @@ Os temas marcados **[Estatuto]** explicam regras do Estatuto Social e do Regimen
 | Data | Dia | Categoria (`cat`) | Tipo (`kind`) | Título sugerido | Palavra-chave (`kw`) | Gancho |
 |---|---|---|---|---|---|---|
 | 2026-12-07 | seg | Cooperativa | Guia | **Marca** · Casa Fort é confiável? O que verificar antes de entrar na cooperativa | casa fort é confiável | Post de marca: documentos públicos, CNPJ, lei das cooperativas, como checar |
-| 2026-12-09 | qua | Cooperativa | Guia | **Marca** · Como funciona a Casa Fort: da inscrição à entrega das chaves | como funciona a casa fort | Post de marca com base no Regimento Interno: programa habitacional, núcleos, capital social e entrega (visão geral) |
-| 2026-12-11 | sex | Núcleo Peruíbe | Guia | **Marca** · Casa Fort Peruíbe: tudo sobre o Condomínio Casa Fort Peruíbe I | casa fort peruíbe | Post de marca: apartamentos, lazer e localização (fatos do site) |
-| 2026-12-14 | seg | Núcleo Leste SP | Guia | **Marca** · Casa Fort Zona Leste: o núcleo da Fazenda Aricanduva | casa fort zona leste | Post de marca: o núcleo, a região e o transporte que está chegando |
-| 2026-12-16 | qua | Cooperativa | Guia | **Marca** · Casa Fort Cooperativa Habitacional: fundação, registro e endereços oficiais | casa fort cooperativa habitacional | Post de marca com base no Estatuto (Art. 1º a 4º): fundação em 2021, JUCESP, CNPJ, Lei 5.764/71, sede e subsede Núcleo Leste |
+| 2026-12-09 | qua | Cooperativa | Guia | **Marca** · Como funciona a Casa Fort: da inscrição à entrega das chaves | como funciona a casa fort | Post de marca com base no Regimento Interno 2026: 2 núcleos, inscrição, quotas, 4 formas de contemplação e entrega (visão geral) |
+| 2026-12-11 | sex | Núcleo Peruíbe | Guia | **Marca** · Casa Fort Peruíbe: tudo sobre o Condomínio Casa Fort Peruíbe I | casa fort peruíbe | Post de marca: condomínio, lazer e localização (site) + apartamento de referência do Núcleo Peruíbe e subsede em Peruíbe (ficha do Estatuto, item 2) |
+| 2026-12-14 | seg | Núcleo Leste SP | Guia | **Marca** · Casa Fort Zona Leste: o núcleo da Fazenda Aricanduva | casa fort zona leste | Post de marca: o núcleo, a região e o transporte + apartamento de referência do Núcleo Leste e subsede na Fazenda Aricanduva (ficha do Estatuto, item 2) |
+| 2026-12-16 | qua | Cooperativa | Guia | **Marca** · Casa Fort Cooperativa Habitacional: fundação, registro e endereços oficiais | casa fort cooperativa habitacional | Post de marca com base no Estatuto 2026 (Art. 1º a 4º): fundação em 2021, CNPJ, Lei 5.764/71, sede e subsedes Núcleo Leste e Núcleo Peruíbe |
 | 2026-12-18 | sex | Núcleo Peruíbe | Notícia | Operação Verão em Peruíbe: segurança, salva-vidas e serviços na temporada | operação verão peruíbe | Início da temporada de verão (21/12) |
 | 2026-12-21 | seg | Núcleo Leste SP | Notícia | Natal e Ano-Novo: como funcionam Metrô, CPTM e ônibus na Zona Leste | metrô horário fim de ano | Horários especiais de fim de ano |
 | 2026-12-23 | qua | Cooperativa | Guia | [Estatuto] Capital social na Casa Fort: o que são as quotas-partes e como funciona a integralização | capital social cooperativa habitacional | Estatuto Art. 7º a 9º; Regimento Art. X |
@@ -51,10 +51,10 @@ Os temas marcados **[Estatuto]** explicam regras do Estatuto Social e do Regimen
 | 2027-01-13 | qua | Cooperativa | Guia | [Estatuto] Como entrar na Casa Fort: passo a passo da inscrição e documentos | como entrar na casa fort | Regimento Art. I e II; Estatuto Art. 12 e 13 |
 | 2027-01-15 | sex | Núcleo Peruíbe | Guia | Juréia-Itatins: o que é a estação ecológica de Peruíbe e como visitar | juréia itatins como visitar | Férias escolares, turismo de natureza |
 | 2027-01-18 | seg | Núcleo Leste SP | Notícia | Aniversário de São Paulo 2027: programação gratuita na Zona Leste | aniversário de são paulo 2027 | 473 anos da cidade em 25/01 |
-| 2027-01-20 | qua | Cooperativa | Guia | [Estatuto] Contemplação na Casa Fort: as 3 formas de receber o apartamento | contemplação cooperativa habitacional | Regimento Art. VII (quitação, ranking e lista de entrega programada) |
+| 2027-01-20 | qua | Cooperativa | Guia | [Estatuto] Contemplação na Casa Fort: as 4 formas de receber o apartamento | contemplação cooperativa habitacional | Regimento Art. VII (sorteio, lance, lista de entrega programada e quitação, 25% cada) |
 | 2027-01-22 | sex | Núcleo Peruíbe | Guia | Lama negra de Peruíbe: o que é, para que serve e onde fica | lama negra peruíbe | Atração famosa da cidade, busca forte no verão |
 | 2027-01-25 | seg | Núcleo Leste SP | Guia | Fazenda Aricanduva: história do bairro e o que tem por perto | fazenda aricanduva | Feriado do aniversário de SP |
-| 2027-01-27 | qua | Cooperativa | Guia | [Estatuto] Da escolha à escritura: como é a entrega do apartamento na Casa Fort | entrega do imóvel cooperativa habitacional | Regimento Art. VIII e Art. X, cláusulas 5ª e 6ª |
+| 2027-01-27 | qua | Cooperativa | Guia | [Estatuto] Da escolha à escritura: como é a entrega do apartamento na Casa Fort | entrega do imóvel cooperativa habitacional | Regimento Art. VIII (documentos, ordem de escolha, prazos de visita, vistoria, saldo e escritura) e Art. X cl. 4ª |
 | 2027-01-29 | sex | Núcleo Peruíbe | Notícia | Carnaval 2027 em Peruíbe: programação, blocos e trânsito | carnaval peruíbe 2027 | Carnaval 06 a 10/02 |
 | 2027-02-01 | seg | Núcleo Leste SP | Notícia | Volta às aulas 2027: calendário da rede pública e transporte escolar na Zona Leste | volta às aulas 2027 são paulo | Início do ano letivo |
 | 2027-02-03 | qua | Cooperativa | Guia | **Marca** · Casa Fort responde: as dúvidas mais comuns sobre a cooperativa | casa fort dúvidas | Post de marca em perguntas e respostas, com respostas tiradas do Estatuto e do Regimento |
@@ -83,5 +83,5 @@ Os temas marcados **[Estatuto]** explicam regras do Estatuto Social e do Regimen
 - Cooperativa habitacional ou consórcio imobiliário: qual a diferença? (kw: cooperativa ou consórcio imobiliário)
 - Lei das cooperativas (Lei 5.764/71) explicada em linguagem simples (kw: lei 5.764/71 cooperativa habitacional)
 - Minha Casa, Minha Vida Entidades: como funciona a modalidade para cooperativas (kw: minha casa minha vida entidades)
-- [Estatuto] Unidade de referência da Casa Fort: como é o apartamento padrão do programa (kw: apartamento casa fort)
+- [Estatuto] Apartamento de referência da Casa Fort: como são as plantas mínimas em Peruíbe (66,92 m²) e na Zona Leste (50 m²) (kw: apartamento casa fort)
 - [Estatuto] Direitos e deveres do sócio cooperado na Casa Fort, artigo por artigo (kw: direitos do cooperado casa fort)
