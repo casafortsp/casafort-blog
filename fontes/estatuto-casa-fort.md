@@ -1,5 +1,7 @@
 # Ficha de fatos: Estatuto Social e Regimentos da CASA FORT
 
+> **⚠️ FICHA PROVISÓRIA.** O Luiz avisou em 05/12/2026 que esta pode ser uma versão antiga do Estatuto e vai enviar a atual. Enquanto este aviso estiver aqui: não escreva posts "[Estatuto]" (troque por um tema da seção Reserva da `PAUTA.md` e diga isso no PR) e, nos posts de marca, não cite regras desta ficha, só os dados de identificação do item 1.
+
 Fonte: "Estatuto e Regimento" enviado pelo Luiz em 05/12/2026 (Estatuto Social de 16/02/2025, Regimento Eleitoral de 18/02/2021, Regimento Interno em vigor desde 06/06/2024).
 Use esta ficha como **única fonte** para regras da Casa Fort nos posts marcados "[Estatuto]" na `PAUTA.md`.
 
