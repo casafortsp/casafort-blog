@@ -74,6 +74,8 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 
 O tema de cada post novo vem de [`PAUTA.md`](PAUTA.md), aprovada pelo Luiz: procure a linha com a data de hoje e escreva aquele tema, com a categoria, o tipo e a palavra-chave indicados, seguindo as regras no topo da pauta. Quando houver linha para a data, ela vale no lugar do rodízio de categorias. Sem linha para a data, use o rodízio (Peruíbe, Zona Leste, Cooperativa). Diga no pull request qual linha da pauta foi usada.
 
+Regras da própria Casa Fort (inscrição, capital social, contemplação, entrega, assembleias, saída) só podem vir de [`fontes/estatuto-casa-fort.md`](fontes/estatuto-casa-fort.md), a ficha de fatos do Estatuto Social e do Regimento Interno, citando o artigo. Isso vale para os posts "[Estatuto]" e também para os posts de marca.
+
 ## Ordem da home
 
 Os 3 primeiros posts são do litoral/cooperativa (o primeiro vira o destaque); depois a lista alterna Zona Leste e litoral. Em cada grupo, o mais recente vem primeiro.
