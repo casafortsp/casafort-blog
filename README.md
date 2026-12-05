@@ -69,6 +69,10 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 - Tom jornalístico e fácil de entender. Só fatos com fonte; nada de números inventados.
 - Cada card tem a etiqueta "Tipo · Núcleo" (`kind` · `cat`), o botão "Ler notícia/Ler guia" e a data.
 
+## Pauta (escolha do tema)
+
+O tema de cada post novo vem de [`PAUTA.md`](PAUTA.md), aprovada pelo Luiz: procure a linha com a data de hoje e escreva aquele tema, com a categoria, o tipo e a palavra-chave indicados, seguindo as regras no topo da pauta. Quando houver linha para a data, ela vale no lugar do rodízio de categorias. Sem linha para a data, use o rodízio (Peruíbe, Zona Leste, Cooperativa). Diga no pull request qual linha da pauta foi usada.
+
 ## Ordem da home
 
 Os 3 primeiros posts são do litoral/cooperativa (o primeiro vira o destaque); depois a lista alterna Zona Leste e litoral. Em cada grupo, o mais recente vem primeiro.
