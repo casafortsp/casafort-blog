@@ -66,8 +66,15 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 ## Regras de texto
 
 - Use **"adquirir um imóvel" / "aquisição"**, nunca "comprar" / "compra" (compras da própria cooperativa, como terreno e materiais, podem ficar como "compra").
+- **SEO da marca em todo post:** além da palavra-chave do tema, use a expressão "Casa Fort cooperativa habitacional" no `kw` (depois da vírgula), pelo menos 2 vezes no corpo (incluindo o parágrafo final) e "Casa Fort" na `desc` quando couber. Detalhes em `PAUTA.md`.
 - Tom jornalístico e fácil de entender. Só fatos com fonte; nada de números inventados.
 - Cada card tem a etiqueta "Tipo · Núcleo" (`kind` · `cat`), o botão "Ler notícia/Ler guia" e a data.
+
+## Pauta (escolha do tema)
+
+O tema de cada post novo vem de [`PAUTA.md`](PAUTA.md), aprovada pelo Luiz: procure a linha com a data de hoje e escreva aquele tema, com a categoria, o tipo e a palavra-chave indicados, seguindo as regras no topo da pauta. Quando houver linha para a data, ela vale no lugar do rodízio de categorias. Sem linha para a data, use o rodízio (Peruíbe, Zona Leste, Cooperativa). Diga no pull request qual linha da pauta foi usada.
+
+Regras da própria Casa Fort (inscrição, capital social, contemplação, entrega, assembleias, saída) só podem vir de [`fontes/estatuto-casa-fort.md`](fontes/estatuto-casa-fort.md), a ficha de fatos do Estatuto Social e do Regimento Interno (versão 2026), citando o artigo. Isso vale para os posts "[Estatuto]" e também para os posts de marca.
 
 ## Ordem da home
 
