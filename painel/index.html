@@ -40,7 +40,7 @@
 <main class="view list" id="v-list" hidden>
   <div class="list-head">
     <div><p class="eyebrow">Fila de revisão</p><h1 id="list-title">Posts aguardando você</h1></div>
-    <button class="button ghost" id="reload" type="button">↻ Atualizar</button>
+    <div class="head-actions"><button class="button ghost" id="open-pauta" type="button">Ver pauta de posts</button><button class="button ghost" id="reload" type="button">↻ Atualizar</button></div>
   </div>
   <div id="pending" class="cards"></div>
   <div id="others"></div>
@@ -48,6 +48,19 @@
   <div id="scheduled" class="rows"></div>
   <h2 class="list-sub">Publicados</h2>
   <div id="published" class="rows"></div>
+</main>
+
+<!-- 2b. Pauta -->
+<main class="view pauta" id="v-pauta" hidden>
+  <div class="ed-bar">
+    <button class="button ghost small" id="pauta-back" type="button">← Voltar</button>
+    <div class="ed-title"><span class="pill" id="pauta-status"></span><strong>Pauta de posts</strong></div>
+    <div class="ed-actions"><button class="button primary" id="pauta-approve" type="button" hidden>Aprovar pauta</button></div>
+  </div>
+  <div class="pauta-wrap">
+    <p class="pauta-note" id="pauta-note" hidden></p>
+    <div class="pauta-body" id="pauta-body"></div>
+  </div>
 </main>
 
 <!-- 3. Editor -->
