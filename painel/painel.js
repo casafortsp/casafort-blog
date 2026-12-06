@@ -21,7 +21,7 @@ const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + ne
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let token = localStorage.getItem(TOKEN_KEY) || '';
-const S = { posts: [], pending: [], others: [], images: [], allImages: [], cur: null };
+const S = { posts: [], pending: [], others: [], pautaPR: null, images: [], allImages: [], cur: null };
 
 // ---------- GitHub ----------
 async function gh(path, { method = 'GET', body } = {}) {
@@ -58,7 +58,7 @@ function modal({ title, html = '', ok = 'OK', text = null, placeholder = '', dan
   return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'ok' ? (text !== null ? ta.value.trim() : true) : null), { once: true }));
 }
 const fail = e => { loading(); console.error(e); toast('Não deu certo: ' + (e.message || e), true); };
-const show = v => { for (const id of ['v-login', 'v-list', 'v-edit']) $('#' + id).hidden = id !== v; scrollTo(0, 0); };
+const show = v => { for (const id of ['v-login', 'v-list', 'v-edit', 'v-pauta']) $('#' + id).hidden = id !== v; scrollTo(0, 0); };
 
 // ---------- entrada ----------
 function logout(msg) {
@@ -104,11 +104,11 @@ async function loadAll() {
   S.images = imgs.filter(f => /\.(webp|jpe?g|png)$/i.test(f.name) && !/^(icon-|logo-|whatsapp)/.test(f.name)).map(f => f.name);
   S.posts = await Promise.all(dir.filter(f => f.name.endsWith('.html')).map(f => readPostFile(f.path, MAIN)));
   S.posts.forEach(p => { p.mode = 'main'; p.branch = MAIN; });
-  S.pending = []; S.others = [];
+  S.pending = []; S.others = []; S.pautaPR = null;
   await Promise.all(pulls.map(async pr => {
     const files = await gh(`${R}/pulls/${pr.number}/files?per_page=100`);
     const posts = files.filter(f => /^posts\/[^/]+\.html$/.test(f.filename) && f.status !== 'removed');
-    if (!posts.length) { S.others.push(pr); return; }
+    if (!posts.length) { if (files.some(f => f.filename === 'PAUTA.md' && f.status !== 'removed')) S.pautaPR = pr; else S.others.push(pr); return; }
     const newImgs = files.filter(f => /^static\/img\//.test(f.filename) && f.status !== 'removed').map(f => f.filename.slice(11));
     for (const f of posts) {
       const p = await readPostFile(f.filename, pr.head.ref);
@@ -164,9 +164,10 @@ function renderList() {
       <div class="card-meta"><span>${p.fm.date ? (p.fm.date > today ? 'Agendado para ' : 'Data: ') + fmtDate(p.fm.date) : ''}</span><span>· ${p.isNew ? 'Post novo' : 'Alteração'}</span></div>
       <div class="card-foot">${alertsLabel(cs)}<button class="button primary small" data-open="pending:${i}">Revisar →</button></div></div></article>`;
   }).join('') : `<div class="empty"><strong>Tudo em dia!</strong>Quando um post novo for escrito, ele aparece aqui para você revisar.</div>`;
-  $('#others').innerHTML = S.others.length ? `<div class="others"><b>Outras propostas abertas</b> (não são posts):<ul>${S.others.map(pr => `<li><a href="${esc(pr.html_url)}" target="_blank" rel="noopener">${esc(pr.title)}</a></li>`).join('')}</ul></div>` : '';
+  $('#others').innerHTML = (S.pautaPR ? `<div class="others"><b>Pauta de posts aguardando aprovação:</b> ${esc(S.pautaPR.title)} <button class="button primary small" data-pauta>Abrir pauta</button></div>` : '')
+    + (S.others.length ? `<div class="others"><b>Outras propostas abertas</b> (abrem no GitHub):<ul>${S.others.map(pr => `<li><a href="${esc(pr.html_url)}" target="_blank" rel="noopener">${esc(pr.title)}</a></li>`).join('')}</ul></div>` : '');
   const pub = S.posts.filter(p => !p.error).map(p => ({ ...withDefaults(p.id, p.fm, ''), _p: p })).sort((a, b) => b.date.localeCompare(a.date));
-  const row = p => `<div class="row"><span class="date">${fmtDate(p.date)}</span><div><div class="t">${esc(p.title)}</div><div class="c">${esc(p.kind)} · ${esc(p.cat)}${p.draft ? ' · rascunho' : ''}</div></div>${alertsLabel(checks(p._p))}<button class="button ghost small" data-open="post:${esc(p.id)}">Editar</button></div>`;
+  const row = p => `<div class="row"><span class="date">${fmtDate(p.date)}</span><div><div class="t">${esc(p.title)}</div><div class="c">${esc(p.kind)} · ${esc(p.cat)}${p.draft ? ' · rascunho' : ''}</div></div>${alertsLabel(checks(p._p))}<div class="acts"><button class="button ghost small" data-open="post:${esc(p.id)}">Editar</button><button class="button small danger-text" data-del="${esc(p.id)}">Excluir</button></div></div>`;
   const sched = pub.filter(p => p.date > today || p.draft), live = pub.filter(p => !(p.date > today || p.draft));
   $('#scheduled').innerHTML = sched.length ? sched.map(row).join('') : '<div class="row"><span></span><div class="c">Nenhum post agendado.</div></div>';
   $('#published').innerHTML = live.map(row).join('');
@@ -192,7 +193,8 @@ function openEditor(p) {
   $('#ed-status').textContent = pr ? 'Aguardando revisão' : (p.fm.date > todayBR() || p.fm.draft) ? 'Agendado' : 'Publicado';
   $('#ed-status').className = 'pill' + (pr ? '' : ' green');
   $('#ed-name').textContent = p.fm.title || p.id;
-  $('#btn-ask').hidden = $('#btn-reject').hidden = !pr;
+  $('#btn-ask').hidden = !pr;
+  $('#btn-reject').textContent = pr ? 'Descartar' : 'Excluir';
   $('#btn-publish').textContent = pr ? 'Aprovar e publicar' : 'Salvar e publicar';
   $('#btn-save').hidden = !pr;
   $('#saved-msg').textContent = '';
@@ -459,6 +461,7 @@ $('#btn-ask').addEventListener('click', async () => {
 
 $('#btn-reject').addEventListener('click', async () => {
   const p = S.cur;
+  if (p.mode === 'main') return deletePost(p);
   const why = await modal({ title: 'Descartar este post?', html: '<p>A proposta é fechada e o post não é publicado. Se mudar de ideia, dá para reabrir no GitHub. Se quiser, diga o motivo:</p>', text: '', placeholder: 'Motivo (opcional)', ok: 'Descartar', danger: true });
   if (why === null) return;
   loading('Descartando...');
@@ -467,6 +470,90 @@ $('#btn-reject').addEventListener('click', async () => {
     await gh(`${R}/pulls/${p.pr.number}`, { method: 'PATCH', body: { state: 'closed' } });
     bodyDirty = fieldsDirty = false; S.cur = null;
     toast('Post descartado.'); await loadAll();
+  } catch (e) { fail(e); }
+});
+
+// excluir post já publicado ou agendado (apaga o arquivo na main; o blog atualiza em 1 a 2 minutos)
+async function deletePost(p) {
+  const ok = await modal({ title: 'Excluir este post?', html: `<p><b>${esc(p.fm.title || p.id)}</b></p><p>O post sai do blog em 1 a 2 minutos e o endereço dele deixa de funcionar. O texto fica guardado no histórico do GitHub e pode ser recuperado se você pedir.</p>`, ok: 'Excluir post', danger: true });
+  if (!ok) return;
+  loading('Excluindo...');
+  try {
+    await gh(`${R}/contents/${enc(p.path)}`, { method: 'DELETE', body: { message: `Painel: exclui o post ${p.id}`, sha: p.sha, branch: MAIN } });
+    bodyDirty = fieldsDirty = false; S.cur = null;
+    toast('Post excluído. O blog atualiza em 1 a 2 minutos.'); await loadAll();
+  } catch (e) { fail(e); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const p = S.posts.find(x => x.id === b.dataset.del); if (p) deletePost(p);
+});
+
+// ---------- pauta de posts (PAUTA.md) ----------
+function md(src) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, x, u) => /^https?:/.test(u) ? `<a href="${u}" target="_blank" rel="noopener">${x}</a>` : x);
+  const lines = src.replace(/\r\n/g, '\n').split('\n'), out = [], today = todayBR();
+  let nextMarked = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l.trim()) continue;
+    let m;
+    if ((m = l.match(/^(#{1,3})\s+(.*)/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
+    if (l.trim().startsWith('|')) {
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(lines[i++].trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+      i--;
+      const [head, , ...body] = rows;
+      out.push(`<div class="tbl"><table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r => {
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(r[0]) ? r[0] : '';
+        let cls = d && d < today ? 'past' : '';
+        if (d && d >= today && !nextMarked) { cls = 'next'; nextMarked = true; }
+        if (d) r[0] = fmtDate(d);
+        return `<tr class="${cls}">${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`;
+      }).join('')}</tbody></table></div>`);
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const ordered = /^\s*\d+\./.test(l), items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ''));
+      i--;
+      out.push(`<${ordered ? 'ol' : 'ul'}>${items.map(x => `<li>${inline(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`);
+      continue;
+    }
+    out.push(`<p>${inline(l)}</p>`);
+  }
+  return out.join('\n');
+}
+async function openPauta() {
+  loading('Abrindo a pauta...');
+  try {
+    let f = null, pending = false;
+    try { f = await getFile('PAUTA.md', MAIN); } catch (e) { if (e.status !== 404) throw e; }
+    if (!f && S.pautaPR) { f = await getFile('PAUTA.md', S.pautaPR.head.ref); pending = true; }
+    loading();
+    if (!f) return toast('Ainda não existe uma pauta de posts.', true);
+    $('#pauta-body').innerHTML = md(b64ToText(f.content));
+    $('#pauta-status').textContent = pending ? 'Aguardando aprovação' : 'Aprovada';
+    $('#pauta-status').className = 'pill' + (pending ? '' : ' green');
+    $('#pauta-approve').hidden = !pending;
+    $('#pauta-note').hidden = !pending;
+    $('#pauta-note').innerHTML = pending ? 'Esta pauta ainda <b>não foi aprovada</b>. Enquanto isso, a tarefa que escreve os posts não segue esta lista. Confira os temas e clique em <b>Aprovar pauta</b>. A linha em laranja é o próximo post.' : '';
+    show('v-pauta');
+    document.querySelector('#pauta-body tr.next')?.scrollIntoView({ block: 'center' });
+  } catch (e) { fail(e); }
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-pauta]')) openPauta(); });
+$('#open-pauta').addEventListener('click', openPauta);
+$('#pauta-back').addEventListener('click', () => { renderList(); show('v-list'); });
+$('#pauta-approve').addEventListener('click', async () => {
+  const pr = S.pautaPR; if (!pr) return;
+  if (!(await modal({ title: 'Aprovar a pauta?', html: '<p>A partir do próximo post, a tarefa automática passa a seguir os temas e as datas desta pauta. Você pode pedir mudanças na pauta quando quiser.</p>', ok: 'Aprovar pauta' }))) return;
+  loading('Aprovando...');
+  try {
+    await gh(`${R}/pulls/${pr.number}/merge`, { method: 'PUT', body: { merge_method: 'squash', commit_title: `${pr.title} (#${pr.number})` } });
+    if (pr.head.repo?.full_name === `${OWNER}/${REPO}`) gh(`${R}/git/refs/heads/${enc(pr.head.ref)}`, { method: 'DELETE' }).catch(() => { });
+    toast('Pauta aprovada!'); await loadAll(); await openPauta();
   } catch (e) { fail(e); }
 });
 
