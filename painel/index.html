@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel de posts | Blog CASA FORT</title>
+<link rel="icon" href="../img/logo-casa-fort.png">
+<link rel="stylesheet" href="painel.css">
+<script type="module" src="painel.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="top-brand" href="./"><img src="../img/logo-casa-fort-branco.png" alt="CASA FORT" width="71" height="51"><span>Painel de posts</span></a>
+  <div class="top-user" id="top-user" hidden>
+    <span id="user-name"></span>
+    <a class="top-link" id="blog-link" href="../" target="_blank" rel="noopener">Ver o blog ↗</a>
+    <button class="top-link" id="logout" type="button">Sair</button>
+  </div>
+</header>
+
+<!-- 1. Entrada -->
+<main class="view login" id="v-login" hidden>
+  <section class="login-card">
+    <p class="eyebrow">Blog CASA FORT</p>
+    <h1>Painel de revisão dos posts</h1>
+    <p>Aqui você lê cada post novo do jeito que ele vai aparecer no blog, corrige o que quiser e publica com um clique.</p>
+    <ol class="login-steps">
+      <li><span>1</span><div><strong>Crie sua chave de acesso no GitHub</strong> (só na primeira vez). <a class="button small" id="token-link" target="_blank" rel="noopener">Criar chave no GitHub ↗</a>
+        <small>Na página que abrir: em <b>Repository access</b>, escolha <b>Only select repositories</b> e marque <b>casafort-blog</b>. As permissões já vêm marcadas. Desça até o fim e clique em <b>Generate token</b>. Copie o código que começa com <code>github_pat_</code>.</small></div></li>
+      <li><span>2</span><div><strong>Cole a chave aqui</strong>
+        <form id="login-form" class="login-form"><input id="token" type="password" autocomplete="off" placeholder="github_pat_..." required><button class="button" type="submit">Entrar</button></form>
+        <small>A chave fica guardada só neste navegador. Para tirar, clique em <b>Sair</b>.</small></div></li>
+    </ol>
+    <p class="login-error" id="login-error" hidden></p>
+  </section>
+</main>
+
+<!-- 2. Lista -->
+<main class="view list" id="v-list" hidden>
+  <div class="list-head">
+    <div><p class="eyebrow">Fila de revisão</p><h1 id="list-title">Posts aguardando você</h1></div>
+    <button class="button ghost" id="reload" type="button">↻ Atualizar</button>
+  </div>
+  <div id="pending" class="cards"></div>
+  <div id="others"></div>
+  <h2 class="list-sub">Agendados</h2>
+  <div id="scheduled" class="rows"></div>
+  <h2 class="list-sub">Publicados</h2>
+  <div id="published" class="rows"></div>
+</main>
+
+<!-- 3. Editor -->
+<main class="view editor" id="v-edit" hidden>
+  <div class="ed-bar">
+    <button class="button ghost small" id="back" type="button">← Voltar</button>
+    <div class="ed-title"><span class="pill" id="ed-status"></span><strong id="ed-name"></strong></div>
+    <div class="ed-actions">
+      <span class="saved" id="saved-msg"></span>
+      <button class="button ghost small" id="btn-save" type="button">Salvar</button>
+      <button class="button ghost small" id="btn-ask" type="button">Pedir ajuste</button>
+      <button class="button small danger-text" id="btn-reject" type="button">Descartar</button>
+      <button class="button primary" id="btn-publish" type="button">Aprovar e publicar</button>
+    </div>
+  </div>
+  <div class="ed-grid">
+    <aside class="ed-side" id="ed-side">
+      <section class="box"><h3>Checagem</h3><ul class="checks" id="checks"></ul></section>
+
+      <section class="box"><h3>Título e resumo</h3>
+        <label>Título do post<textarea data-f="title" rows="2"></textarea></label>
+        <label>Resumo do card (aparece na página inicial)<textarea data-f="ex" rows="3"></textarea></label>
+      </section>
+
+      <section class="box"><h3>Como aparece no Google</h3>
+        <div class="serp"><span class="serp-url" id="serp-url"></span><span class="serp-title" id="serp-title"></span><span class="serp-desc" id="serp-desc"></span></div>
+        <label>Título para o Google <em class="count" data-count="seo" data-max="60"></em><input data-f="seo"></label>
+        <label>Descrição para o Google <em class="count" data-count="desc" data-max="160"></em><textarea data-f="desc" rows="3"></textarea></label>
+        <label>Palavra-chave principal<input data-f="kw" placeholder="ex.: Casa Fort cooperativa habitacional"></label>
+      </section>
+
+      <section class="box"><h3>Publicação</h3>
+        <div class="two">
+          <label>Data<input data-f="date" type="date"></label>
+          <label>Minutos de leitura<input data-f="min" type="number" min="1" max="30"></label>
+        </div>
+        <div class="two">
+          <label>Núcleo<select data-f="cat"></select></label>
+          <label>Tipo<select data-f="kind"></select></label>
+        </div>
+        <label class="check-line"><input data-f="draft" type="checkbox"> Rascunho (não aparece no blog)</label>
+        <p class="hint" id="date-hint"></p>
+      </section>
+
+      <section class="box"><h3>Foto de capa</h3>
+        <div class="cover"><img id="cover-img" alt=""><span id="cover-name"></span></div>
+        <label>Enquadramento<select data-f="pos">
+          <option value="center">Centro</option><option value="center top">Mostrar mais o alto</option><option value="center bottom">Mostrar mais a parte de baixo</option><option value="25% center">Mais para a esquerda</option><option value="75% center">Mais para a direita</option>
+        </select></label>
+        <details class="gallery-wrap"><summary>Trocar foto</summary>
+          <div class="gallery" id="gallery"></div>
+          <label class="button ghost small upload">Enviar foto nova<input type="file" id="upload" accept="image/*" hidden></label>
+          <p class="hint">A foto é convertida para o formato leve do site antes de enviar.</p>
+        </details>
+      </section>
+
+      <section class="box"><h3>Perguntas frequentes</h3>
+        <div id="faq" class="pairs"></div>
+        <button class="button ghost small" id="add-faq" type="button">+ Adicionar pergunta</button>
+      </section>
+
+      <section class="box"><h3>Fontes consultadas</h3>
+        <div id="src" class="pairs"></div>
+        <button class="button ghost small" id="add-src" type="button">+ Adicionar fonte</button>
+      </section>
+    </aside>
+
+    <section class="ed-preview">
+      <div class="toolbar" id="toolbar">
+        <div class="tb-group">
+          <button type="button" data-cmd="p" title="Parágrafo normal">Texto</button>
+          <button type="button" data-cmd="h2" title="Intertítulo">Intertítulo</button>
+          <button type="button" data-cmd="h3" title="Subtítulo menor">Subtítulo</button>
+          <button type="button" data-cmd="bold" title="Negrito"><b>N</b></button>
+          <button type="button" data-cmd="ul" title="Lista com marcadores">• Lista</button>
+          <button type="button" data-cmd="link" title="Pôr link no trecho selecionado">Link</button>
+          <button type="button" data-cmd="unlink" title="Tirar o link">Tirar link</button>
+          <button type="button" data-cmd="stamp" title="Caixa de destaque">Destaque</button>
+          <button type="button" data-cmd="undo" title="Desfazer">↶</button>
+          <button type="button" data-cmd="redo" title="Refazer">↷</button>
+        </div>
+        <div class="tb-group">
+          <button type="button" data-view="desk" aria-pressed="true">Computador</button>
+          <button type="button" data-view="mobile" aria-pressed="false">Celular</button>
+          <button type="button" data-view="code" aria-pressed="false">Código</button>
+        </div>
+      </div>
+      <p class="tb-tip">Clique no texto da prévia para editar direto. Título, foto e dados do Google ficam na coluna ao lado.</p>
+      <div class="frame-wrap" id="frame-wrap"><iframe id="frame" title="Prévia do post"></iframe></div>
+      <textarea id="code" class="code" spellcheck="false" hidden></textarea>
+    </section>
+  </div>
+</main>
+
+<div class="loading" id="loading" hidden><div class="spinner"></div><p id="loading-msg">Carregando...</p></div>
+<div class="toast" id="toast" hidden></div>
+<dialog class="modal" id="modal"><form method="dialog">
+  <h2 id="m-title"></h2><div id="m-body"></div>
+  <textarea id="m-text" rows="5" hidden></textarea>
+  <div class="m-actions"><button class="button ghost" value="cancel">Cancelar</button><button class="button primary" id="m-ok" value="ok">OK</button></div>
+</form></dialog>
+</body>
+</html>
