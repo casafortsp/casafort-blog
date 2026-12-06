@@ -73,6 +73,16 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 
 Os 3 primeiros posts são do litoral/cooperativa (o primeiro vira o destaque); depois a lista alterna Zona Leste e litoral. Em cada grupo, o mais recente vem primeiro.
 
+## Painel de revisão (`/painel/`)
+
+Página para revisar, editar e publicar posts sem mexer no GitHub: **blog.casafortsp.com.br/painel/** (enquanto o domínio não estiver no ar, **casafortsp.github.io/casafort-blog/painel/**).
+
+- **Fila de revisão:** cada pull request aberto que traz arquivos `posts/*.html` aparece como um post aguardando revisão.
+- **Editor:** prévia com o visual real do blog (usa o mesmo `src/template.mjs` do gerador), texto editável direto na prévia, campos de título, resumo, Google (com contador de letras e simulação do resultado), data, núcleo, tipo, foto de capa (galeria ou envio de foto nova, convertida para WebP), perguntas frequentes e fontes. Vista de computador, celular e código HTML.
+- **Checagem automática:** campos obrigatórios, tamanho do título e da descrição, menção a "Casa Fort" e "cooperativa habitacional", aviso de "comprar" (usar "adquirir"), fontes e foto.
+- **Botões:** *Salvar* (commit na branch do PR), *Aprovar e publicar* (merge do PR; o Actions publica), *Pedir ajuste* (comentário no PR), *Descartar* (fecha o PR). Em posts já publicados, *Salvar e publicar* grava direto na `main`.
+- **Acesso:** chave pessoal do GitHub (fine-grained token) só do repositório `casafort-blog`, com permissão de escrita em *Contents* e *Pull requests*. A chave fica guardada apenas no navegador de quem usa; sem ela o painel não faz nada. Não há servidor nem custo.
+
 ## Rodar no computador
 
 ```sh
@@ -85,5 +95,6 @@ npx serve _site       # opcional, para ver no navegador
 - `posts/` um arquivo por post
 - `static/img/` fotos e ícones (copiados para `/img/`)
 - `src/site.css` CSS do site principal (casafortsp.com.br), `src/blog.css` camada do blog, `src/blog.js` menu, filtro e formulário
-- `build.mjs` gerador
+- `build.mjs` gerador; `src/template.mjs` visual das páginas (usado também pela prévia do painel)
+- `painel/` painel de revisão dos posts (publicado em `/painel/`, fora do Google)
 - `.github/workflows/deploy.yml` build e publicação no GitHub Pages

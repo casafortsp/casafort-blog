@@ -1,0 +1,485 @@
+// Painel de revisão do Blog CASA FORT.
+// Roda só no navegador e conversa direto com a API do GitHub usando a chave pessoal do Luiz
+// (guardada no localStorage). Não há servidor: o blog continua 100% estático.
+//  - Posts aguardando revisão = pull requests abertos que trazem arquivos posts/*.html.
+//  - Salvar = commit na branch do PR (ou na main, para posts já publicados).
+//  - Aprovar e publicar = merge do PR; o GitHub Actions publica o blog em 1 a 2 minutos.
+//  - Pedir ajuste = comentário no PR. Descartar = fecha o PR (dá para reabrir no GitHub).
+import { setBase, parsePost, serializePost, withDefaults, postPage, order, todayBR, fmtDate, esc, CATS, KINDS, REQUIRED, LEFT } from '../assets/template.mjs';
+
+const OWNER = 'casafortsp', REPO = 'casafort-blog', MAIN = 'main';
+const R = `/repos/${OWNER}/${REPO}`;
+const BASE = location.pathname.replace(/\/painel(\/.*)?$/, '');
+setBase(BASE);
+const IMG_RE = new RegExp('(["\'(])' + BASE.replace(/[.*+?^$|()[\]{}\\/]/g, '\\$&') + '/img/([^"\')\\s]+)', 'g');
+const TOKEN_KEY = 'cf-painel-token';
+const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
+  name: 'Painel do blog CASA FORT', description: 'Revisar, editar e publicar posts do blog pelo painel /painel/',
+  target_name: OWNER, expires_in: '366', contents: 'write', pull_requests: 'write'
+});
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let token = localStorage.getItem(TOKEN_KEY) || '';
+const S = { posts: [], pending: [], others: [], images: [], allImages: [], cur: null };
+
+// ---------- GitHub ----------
+async function gh(path, { method = 'GET', body } = {}) {
+  const r = await fetch('https://api.github.com' + path, {
+    method, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => null);
+  if (!r.ok) {
+    if (r.status === 401) { logout('Sua chave de acesso expirou ou foi apagada. Crie outra e entre de novo.'); }
+    const e = new Error(j?.message || r.statusText); e.status = r.status; throw e;
+  }
+  return j;
+}
+const b64ToText = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const bytesToB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const textToB64 = t => bytesToB64(new TextEncoder().encode(t));
+const enc = p => p.split('/').map(encodeURIComponent).join('/');
+const getFile = (path, ref) => gh(`${R}/contents/${enc(path)}?ref=${encodeURIComponent(ref)}`);
+const putFile = (path, b64, message, branch, sha) => gh(`${R}/contents/${enc(path)}`, { method: 'PUT', body: { message, content: b64, branch, ...(sha ? { sha } : {}) } });
+
+// ---------- avisos ----------
+const loading = (msg) => { $('#loading-msg').textContent = msg || 'Carregando...'; $('#loading').hidden = !msg; };
+let toastT;
+function toast(msg, err = false) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 9000 : 5000); }
+function modal({ title, html = '', ok = 'OK', text = null, placeholder = '', danger = false }) {
+  const d = $('#modal');
+  $('#m-title').textContent = title; $('#m-body').innerHTML = html;
+  const ta = $('#m-text'); ta.hidden = text === null; ta.value = text || ''; ta.placeholder = placeholder;
+  const okB = $('#m-ok'); okB.textContent = ok; okB.className = 'button ' + (danger ? 'danger-text' : 'primary');
+  d.showModal(); if (text !== null) ta.focus();
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'ok' ? (text !== null ? ta.value.trim() : true) : null), { once: true }));
+}
+const fail = e => { loading(); console.error(e); toast('Não deu certo: ' + (e.message || e), true); };
+const show = v => { for (const id of ['v-login', 'v-list', 'v-edit']) $('#' + id).hidden = id !== v; scrollTo(0, 0); };
+
+// ---------- entrada ----------
+function logout(msg) {
+  token = ''; localStorage.removeItem(TOKEN_KEY);
+  $('#top-user').hidden = true; show('v-login');
+  const e = $('#login-error'); e.hidden = !msg; e.textContent = msg || '';
+}
+async function login(t) {
+  token = t.trim();
+  loading('Conferindo a chave...');
+  try {
+    const repo = await gh(R);
+    if (!repo.permissions?.push) throw new Error('Essa chave não tem permissão para alterar o blog. Crie a chave de novo marcando o repositório casafort-blog.');
+    localStorage.setItem(TOKEN_KEY, token);
+    const me = await gh('/user').catch(() => null);
+    $('#user-name').textContent = me ? 'Olá, ' + (me.name || me.login).split(' ')[0] : '';
+    $('#top-user').hidden = false;
+    await loadAll();
+  } catch (e) {
+    loading();
+    if (e.status === 404 || e.status === 403) e.message = 'Essa chave não dá acesso ao repositório casafort-blog. Na criação, escolha "Only select repositories" e marque casafort-blog.';
+    logout(e.message);
+  }
+}
+
+// ---------- dados ----------
+async function readPostFile(path, ref) {
+  const f = await getFile(path, ref);
+  const raw = b64ToText(f.content);
+  const id = path.replace(/^posts\//, '').replace(/\.html$/, '');
+  let fm = {}, body = '', error = null;
+  try { ({ fm, body } = parsePost(raw, path)); } catch (e) { error = e.message; }
+  return { id, path, sha: f.sha, raw, fm, body, error };
+}
+async function loadAll() {
+  loading('Buscando os posts...');
+  const [dir, imgs, pulls] = await Promise.all([
+    gh(`${R}/contents/posts?ref=${MAIN}`),
+    gh(`${R}/contents/static/img?ref=${MAIN}`),
+    gh(`${R}/pulls?state=open&per_page=100`)
+  ]);
+  S.allImages = imgs.map(f => f.name);
+  S.images = imgs.filter(f => /\.(webp|jpe?g|png)$/i.test(f.name) && !/^(icon-|logo-|whatsapp)/.test(f.name)).map(f => f.name);
+  S.posts = await Promise.all(dir.filter(f => f.name.endsWith('.html')).map(f => readPostFile(f.path, MAIN)));
+  S.posts.forEach(p => { p.mode = 'main'; p.branch = MAIN; });
+  S.pending = []; S.others = [];
+  await Promise.all(pulls.map(async pr => {
+    const files = await gh(`${R}/pulls/${pr.number}/files?per_page=100`);
+    const posts = files.filter(f => /^posts\/[^/]+\.html$/.test(f.filename) && f.status !== 'removed');
+    if (!posts.length) { S.others.push(pr); return; }
+    const newImgs = files.filter(f => /^static\/img\//.test(f.filename) && f.status !== 'removed').map(f => f.filename.slice(11));
+    for (const f of posts) {
+      const p = await readPostFile(f.filename, pr.head.ref);
+      Object.assign(p, { mode: 'pr', pr, branch: pr.head.ref, isNew: f.status === 'added', branchImgs: newImgs });
+      S.pending.push(p);
+    }
+  }));
+  S.pending.sort((a, b) => a.pr.number - b.pr.number);
+  loading(); renderList(); show('v-list');
+}
+
+// ---------- checagem (regras do blog) ----------
+const plain = html => String(html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+function checks(p) {
+  const fm = p.fm, out = [];
+  const add = (lvl, txt, sub) => out.push({ lvl, txt, sub });
+  if (p.error) { add('err', 'Arquivo com erro', p.error); return out; }
+  const miss = REQUIRED.filter(k => !String(fm[k] ?? '').trim());
+  const names = { title: 'título', seo: 'título do Google', desc: 'descrição do Google', ex: 'resumo do card', date: 'data', cat: 'núcleo', kind: 'tipo' };
+  if (miss.length) add('err', 'Falta preencher: ' + miss.map(k => names[k]).join(', '));
+  const seo = String(fm.seo || ''), desc = String(fm.desc || '');
+  if (seo) add(seo.length <= 60 ? 'ok' : 'warn', `Título do Google com ${seo.length} de 60 letras`, seo.length > 60 ? 'O Google corta o que passar de 60.' : '');
+  if (desc) add(desc.length <= 160 && desc.length >= 70 ? 'ok' : 'warn', `Descrição do Google com ${desc.length} de 160 letras`, desc.length > 160 ? 'O Google corta o que passar de 160.' : desc.length < 70 ? 'Está curta: aproveite para explicar melhor o post.' : '');
+  const all = [fm.title, fm.seo, fm.desc, fm.ex, plain(p.body), ...(fm.faq || []).flat()].join(' ');
+  add(/casa\s*fort/i.test(all) ? 'ok' : 'warn', 'Cita “Casa Fort”', /casa\s*fort/i.test(all) ? '' : 'Todo post deve citar a Casa Fort para ajudar nas buscas pela marca.');
+  add(/cooperativa habitacional/i.test(all) ? 'ok' : 'warn', 'Cita “cooperativa habitacional”', /cooperativa habitacional/i.test(all) ? '' : 'Inclua a expressão “Casa Fort cooperativa habitacional” no texto.');
+  const buy = all.match(/\bcompr(ar|a|as|ou|e|em|ando|ado|ada|adores?)\b/gi);
+  add(buy ? 'warn' : 'ok', buy ? `Aparece “${buy[0]}” ${buy.length > 1 ? `(${buy.length} vezes)` : ''}` : 'Usa “adquirir”, não “comprar”', buy ? 'Troque por “adquirir” ou “aquisição” (compras da própria cooperativa, como terreno, podem ficar).' : '');
+  if (!(fm.src || []).length) add('warn', 'Sem fontes', 'Posts de notícia precisam citar de onde veio a informação.');
+  else add('ok', `${fm.src.length} fonte(s) citada(s)`);
+  if (fm.cat !== LEFT && !fm.img) add('warn', 'Sem foto de capa');
+  if (fm.draft) add('info', 'Marcado como rascunho', 'Não aparece no blog enquanto estiver marcado.');
+  else if (fm.date > todayBR()) add('info', `Agendado para ${fmtDate(fm.date)}`, 'Entra no ar nesse dia, às 6h, depois de aprovado.');
+  return out;
+}
+const level = cs => cs.some(c => c.lvl === 'err') ? 'err' : cs.some(c => c.lvl === 'warn') ? 'warn' : 'ok';
+
+// ---------- lista ----------
+const imgUrl = (name, p) => !name ? '' : p?.localImgs?.[name] ? p.localImgs[name]
+  : (p && p.branch !== MAIN && !S.allImages.includes(name)) ? `https://raw.githubusercontent.com/${OWNER}/${REPO}/${enc(p.branch)}/static/img/${encodeURIComponent(name)}`
+  : `${BASE}/img/${encodeURIComponent(name)}`;
+function alertsLabel(cs) {
+  const n = cs.filter(c => c.lvl === 'warn' || c.lvl === 'err').length;
+  return `<span class="alerts ${level(cs)}">${n ? `${n} ponto(s) para conferir` : '✓ Tudo certo'}</span>`;
+}
+function renderList() {
+  const today = todayBR();
+  $('#list-title').textContent = S.pending.length ? (S.pending.length === 1 ? '1 post aguardando você' : `${S.pending.length} posts aguardando você`) : 'Nenhum post aguardando';
+  $('#pending').innerHTML = S.pending.length ? S.pending.map((p, i) => {
+    const cs = checks(p);
+    return `<article class="card"><div class="card-img" style="background-image:url('${esc(imgUrl(p.fm.img, p))}')"><span class="pill">${esc(p.fm.kind || '')} · ${esc(p.fm.cat || '')}</span></div>
+      <div class="card-body"><h3>${esc(p.fm.title || p.id)}</h3><p>${esc(p.fm.ex || '')}</p>
+      <div class="card-meta"><span>${p.fm.date ? (p.fm.date > today ? 'Agendado para ' : 'Data: ') + fmtDate(p.fm.date) : ''}</span><span>· ${p.isNew ? 'Post novo' : 'Alteração'}</span></div>
+      <div class="card-foot">${alertsLabel(cs)}<button class="button primary small" data-open="pending:${i}">Revisar →</button></div></div></article>`;
+  }).join('') : `<div class="empty"><strong>Tudo em dia!</strong>Quando um post novo for escrito, ele aparece aqui para você revisar.</div>`;
+  $('#others').innerHTML = S.others.length ? `<div class="others"><b>Outras propostas abertas</b> (não são posts):<ul>${S.others.map(pr => `<li><a href="${esc(pr.html_url)}" target="_blank" rel="noopener">${esc(pr.title)}</a></li>`).join('')}</ul></div>` : '';
+  const pub = S.posts.filter(p => !p.error).map(p => ({ ...withDefaults(p.id, p.fm, ''), _p: p })).sort((a, b) => b.date.localeCompare(a.date));
+  const row = p => `<div class="row"><span class="date">${fmtDate(p.date)}</span><div><div class="t">${esc(p.title)}</div><div class="c">${esc(p.kind)} · ${esc(p.cat)}${p.draft ? ' · rascunho' : ''}</div></div>${alertsLabel(checks(p._p))}<button class="button ghost small" data-open="post:${esc(p.id)}">Editar</button></div>`;
+  const sched = pub.filter(p => p.date > today || p.draft), live = pub.filter(p => !(p.date > today || p.draft));
+  $('#scheduled').innerHTML = sched.length ? sched.map(row).join('') : '<div class="row"><span></span><div class="c">Nenhum post agendado.</div></div>';
+  $('#published').innerHTML = live.map(row).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-open]'); if (!b) return;
+  const [k, v] = b.dataset.open.split(':');
+  openEditor(k === 'pending' ? S.pending[+v] : S.posts.find(p => p.id === v));
+});
+
+// ---------- editor ----------
+const frame = $('#frame');
+let firstRender = false, renderT, bodyDirty = false, fieldsDirty = false, codeMode = false;
+const dirty = () => bodyDirty || fieldsDirty;
+
+function openEditor(p) {
+  if (!p) return;
+  if (p.error) return toast(p.error, true);
+  S.cur = p;
+  p.work = structuredClone(p.fm); p.workBody = p.body; p.localImgs ||= {};
+  bodyDirty = fieldsDirty = false; setCode(false);
+  const pr = p.mode === 'pr';
+  $('#ed-status').textContent = pr ? 'Aguardando revisão' : (p.fm.date > todayBR() || p.fm.draft) ? 'Agendado' : 'Publicado';
+  $('#ed-status').className = 'pill' + (pr ? '' : ' green');
+  $('#ed-name').textContent = p.fm.title || p.id;
+  $('#btn-ask').hidden = $('#btn-reject').hidden = !pr;
+  $('#btn-publish').textContent = pr ? 'Aprovar e publicar' : 'Salvar e publicar';
+  $('#btn-save').hidden = !pr;
+  $('#saved-msg').textContent = '';
+  firstRender = true; fillFields(); renderSide(); renderPreview(); show('v-edit'); $('#ed-side').scrollTop = 0;
+}
+function fillFields() {
+  const w = S.cur.work;
+  $$('[data-f]').forEach(el => {
+    const k = el.dataset.f;
+    if (el.type === 'checkbox') el.checked = !!w[k];
+    else el.value = w[k] ?? (k === 'pos' ? 'center' : k === 'min' ? 5 : '');
+  });
+  renderPairs('faq'); renderPairs('src'); renderGallery();
+}
+$('select[data-f=cat]').innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join('');
+$('select[data-f=kind]').innerHTML = KINDS.map(c => `<option>${esc(c)}</option>`).join('');
+$$('[data-f]').forEach(el => el.addEventListener('input', () => {
+  const w = S.cur.work, k = el.dataset.f;
+  if (el.type === 'checkbox') { if (el.checked) w[k] = true; else delete w[k]; }
+  else if (k === 'min') w[k] = Math.max(1, parseInt(el.value, 10) || 1);
+  else if (k === 'kw' && !el.value.trim()) delete w[k];
+  else w[k] = el.value;
+  touched();
+}));
+function touched() { fieldsDirty = true; $('#saved-msg').textContent = 'Alterações não salvas'; renderSide(); clearTimeout(renderT); renderT = setTimeout(renderPreview, 350); }
+
+function renderSide() {
+  const p = S.cur, w = p.work;
+  $('#checks').innerHTML = checks({ ...p, fm: w, body: currentBody() }).map(c => `<li class="${c.lvl}"><span>${esc(c.txt)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></li>`).join('');
+  $$('[data-count]').forEach(el => { const n = String(w[el.dataset.count] || '').length, max = +el.dataset.max; el.textContent = `${n}/${max}`; el.classList.toggle('over', n > max); });
+  $('#serp-url').textContent = `blog.casafortsp.com.br › ${p.id}`;
+  $('#serp-title').textContent = w.seo || w.title || '';
+  $('#serp-desc').textContent = (w.desc || '').length > 160 ? w.desc.slice(0, 157) + '...' : (w.desc || '');
+  const today = todayBR();
+  $('#date-hint').textContent = w.draft ? 'Rascunho: não vai aparecer no blog.' : !w.date ? '' : w.date > today
+    ? `Agendado: entra no ar em ${fmtDate(w.date)}, às 6h.` : (p.mode === 'pr' ? 'Entra no ar logo depois que você aprovar.' : 'Já está no ar.');
+  $('#cover-img').src = imgUrl(w.img, p) || `${BASE}/img/hero-peruibe.webp`;
+  $('#cover-name').textContent = w.img ? w.img : (w.cat === LEFT ? 'Sem foto (cards da Zona Leste usam só texto). No topo do post entra a foto padrão.' : 'Sem foto: entra a foto padrão.');
+}
+
+// perguntas frequentes e fontes
+function renderPairs(k) {
+  const list = S.cur.work[k] ||= [];
+  const [a, b] = k === 'faq' ? ['Pergunta', 'Resposta'] : ['Nome da fonte (dd/mm/aaaa)', 'https://...'];
+  $('#' + k).innerHTML = list.map((it, i) => `<div class="pair"><button type="button" class="rm" data-rm="${k}:${i}" title="Remover">×</button>
+    <input data-pair="${k}:${i}:0" placeholder="${a}" value="${esc(it[0])}">
+    ${k === 'faq' ? `<textarea data-pair="${k}:${i}:1" rows="2" placeholder="${b}">${esc(it[1])}</textarea>` : `<input data-pair="${k}:${i}:1" type="url" placeholder="${b}" value="${esc(it[1])}">`}</div>`).join('') || `<p class="hint">Nenhuma.</p>`;
+}
+for (const k of ['faq', 'src']) {
+  $('#' + k).addEventListener('input', e => { const t = e.target.dataset.pair; if (!t) return; const [, i, j] = t.split(':'); S.cur.work[k][+i][+j] = e.target.value; touched(); });
+  $('#' + k).addEventListener('click', e => { const t = e.target.dataset.rm; if (!t) return; S.cur.work[k].splice(+t.split(':')[1], 1); renderPairs(k); touched(); });
+  $('#add-' + k).addEventListener('click', () => { S.cur.work[k].push(['', '']); renderPairs(k); touched(); $(`#${k} .pair:last-child input`).focus(); });
+}
+
+// foto de capa
+function renderGallery() {
+  const p = S.cur, names = [...new Set([...(p.branchImgs || []), ...Object.keys(p.localImgs), ...S.images])];
+  $('#gallery').innerHTML = `<button type="button" data-img="" aria-pressed="${!p.work.img}"><span class="none">Sem foto</span></button>` +
+    names.map(n => `<button type="button" data-img="${esc(n)}" aria-pressed="${p.work.img === n}" title="${esc(n)}"><img src="${esc(imgUrl(n, p))}" alt="" loading="lazy"></button>`).join('');
+}
+$('#gallery').addEventListener('click', e => {
+  const b = e.target.closest('[data-img]'); if (!b) return;
+  if (b.dataset.img) S.cur.work.img = b.dataset.img; else delete S.cur.work.img;
+  renderGallery(); touched();
+});
+$('#upload').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const p = S.cur;
+  try {
+    loading('Preparando a foto...');
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / bmp.width);
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL('image/webp', 0.82);
+    const base = (file.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'foto').slice(0, 50);
+    let name = `${base}.webp`, n = 2;
+    while (S.allImages.includes(name) || (p.branchImgs || []).includes(name) || p.localImgs[name]) name = `${base}-${n++}.webp`;
+    loading('Enviando a foto...');
+    await putFile(`static/img/${name}`, dataUrl.split(',')[1], `Painel: nova foto ${name}`, p.branch);
+    p.localImgs[name] = dataUrl;
+    if (p.branch === MAIN) { S.images.unshift(name); S.allImages.push(name); } else (p.branchImgs ||= []).unshift(name);
+    p.work.img = name; loading(); renderGallery(); touched();
+    toast('Foto enviada e escolhida como capa. Lembre de salvar o post.');
+  } catch (err) { fail(err); }
+});
+
+// ---------- prévia editável ----------
+function currentBody() {
+  if (codeMode) return $('#code').value;
+  if (!bodyDirty) return S.cur.workBody;
+  const art = frame.contentDocument?.getElementById('cf-edit');
+  return art ? cleanBody(art) : S.cur.workBody;
+}
+function cleanBody(art) {
+  const root = art.cloneNode(true);
+  root.querySelectorAll('[data-cf-fixed]').forEach(n => n.remove());
+  root.querySelectorAll('font').forEach(unwrap);
+  root.querySelectorAll('b').forEach(n => rename(n, 'strong'));
+  root.querySelectorAll('i').forEach(n => rename(n, 'em'));
+  root.querySelectorAll('span[style]').forEach(n => { if (!n.closest('.lead-stamp,figcaption')) unwrap(n); });
+  root.querySelectorAll('[style]').forEach(n => { if (n.tagName !== 'IMG') n.removeAttribute('style'); });
+  root.querySelectorAll('[contenteditable],[spellcheck]').forEach(n => { n.removeAttribute('contenteditable'); n.removeAttribute('spellcheck'); });
+  // blocos soltos no nível de cima viram parágrafos
+  for (const n of [...root.childNodes]) {
+    if (n.nodeType === 3) { if (n.textContent.trim()) { const p = document.createElement('p'); p.textContent = n.textContent.trim(); n.replaceWith(p); } else n.remove(); }
+    else if (n.nodeType === 1 && n.tagName === 'DIV' && !n.className) rename(n, 'p');
+    else if (n.nodeType === 1 && ['STRONG', 'A', 'EM', 'SPAN', 'BR'].includes(n.tagName)) { const p = document.createElement('p'); n.replaceWith(p); p.append(n); }
+    else if (n.nodeType === 8) n.remove();
+  }
+  root.querySelectorAll('p,h2,h3,li').forEach(n => { if (!n.textContent.trim() && !n.querySelector('img')) n.remove(); });
+  root.querySelectorAll('p > br:last-child, h2 > br:last-child, h3 > br:last-child, li > br:last-child').forEach(n => n.remove());
+  return [...root.children].map(n => n.outerHTML).join('\n');
+}
+function unwrap(n) { n.replaceWith(...n.childNodes); }
+function rename(n, tag) { const m = document.createElement(tag); for (const a of n.attributes) m.setAttribute(a.name, a.value); m.append(...n.childNodes); n.replaceWith(m); return m; }
+
+function renderPreview() {
+  const p = S.cur; if (!p) return;
+  if (bodyDirty && !codeMode) { p.workBody = currentBody(); }
+  const others = order(S.posts.filter(x => !x.error && x.id !== p.id && !x.fm.draft && x.fm.date <= todayBR()).map(x => withDefaults(x.id, x.fm, x.body)));
+  const post = withDefaults(p.id, p.work, p.workBody);
+  let html = postPage(post, others, { edit: true });
+  // fotos que ainda não estão no blog (só na proposta ou recém-enviadas)
+  html = html.replace(IMG_RE, (m, q, n) => q + imgUrl(decodeURIComponent(n), p));
+  html = html.replace('</head>', `<style>#cf-edit:focus{outline:none}#cf-edit [data-cf-fixed]{opacity:.85}#cf-edit>*:not([data-cf-fixed]):hover{outline:2px dashed rgba(255,154,22,.6);outline-offset:4px}</style></head>`);
+  const y = firstRender ? 0 : frame.contentWindow?.scrollY || 0; firstRender = false;
+  frame.onload = () => {
+    const d = frame.contentDocument, w = frame.contentWindow;
+    w.scrollTo(0, y);
+    d.addEventListener('click', e => { const a = e.target.closest('a'); if (a) e.preventDefault(); }, true);
+    d.addEventListener('submit', e => e.preventDefault(), true);
+    try { d.execCommand('defaultParagraphSeparator', false, 'p'); d.execCommand('styleWithCSS', false, false); } catch { }
+    const art = d.getElementById('cf-edit');
+    art.addEventListener('input', () => { bodyDirty = true; $('#saved-msg').textContent = 'Alterações não salvas'; clearTimeout(renderT); renderT = setTimeout(renderSide, 500); });
+    art.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || w.clipboardData).getData('text/plain'); d.execCommand('insertText', false, t); });
+  };
+  frame.srcdoc = html;
+}
+
+// barra de ferramentas do texto
+$('#toolbar').addEventListener('mousedown', e => { if (e.target.closest('[data-cmd]')) e.preventDefault(); });
+$('#toolbar').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.view) return setView(b.dataset.view);
+  const d = frame.contentDocument, cmd = b.dataset.cmd; if (!d) return;
+  const art = d.getElementById('cf-edit');
+  const sel = d.getSelection();
+  if (!sel.rangeCount || !art.contains(sel.anchorNode)) { if (!['undo', 'redo'].includes(cmd)) return toast('Clique primeiro no trecho do texto que quer mudar.'); }
+  if (cmd === 'p' || cmd === 'h2' || cmd === 'h3') d.execCommand('formatBlock', false, cmd);
+  else if (cmd === 'bold') d.execCommand('bold');
+  else if (cmd === 'ul') d.execCommand('insertUnorderedList');
+  else if (cmd === 'unlink') d.execCommand('unlink');
+  else if (cmd === 'undo' || cmd === 'redo') d.execCommand(cmd);
+  else if (cmd === 'stamp') d.execCommand('insertHTML', false, '<div class="lead-stamp"><strong>Título do destaque</strong><span>Texto do destaque.</span></div><p><br></p>');
+  else if (cmd === 'link') {
+    if (sel.isCollapsed) return toast('Selecione primeiro as palavras que vão virar link.');
+    const range = sel.getRangeAt(0).cloneRange();
+    const url = await modal({ title: 'Pôr link', html: '<p>Cole o endereço. Para outro post do blog, use só o final, ex.: <code>/morar-em-peruibe/</code></p>', text: 'https://', ok: 'Pôr link' });
+    if (!url || url === 'https://') return;
+    sel.removeAllRanges(); sel.addRange(range);
+    d.execCommand('createLink', false, url);
+  }
+  bodyDirty = true; $('#saved-msg').textContent = 'Alterações não salvas'; renderSide();
+});
+function setCode(on) {
+  if (on === codeMode) return;
+  if (on) { $('#code').value = currentBody(); codeMode = true; }
+  else if (codeMode) { codeMode = false; S.cur.workBody = $('#code').value; bodyDirty = true; }
+  $('#code').hidden = !on; $('#frame-wrap').hidden = on; $('#toolbar').classList.toggle('code-mode', on);
+}
+$('#code').addEventListener('input', () => { bodyDirty = true; $('#saved-msg').textContent = 'Alterações não salvas'; });
+function setView(v) {
+  $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
+  if (v === 'code') return setCode(true);
+  const wasCode = codeMode; setCode(false);
+  $('#frame-wrap').classList.toggle('mobile', v === 'mobile');
+  if (wasCode) renderPreview();
+}
+
+// ---------- salvar / publicar ----------
+function fileText() {
+  const p = S.cur;
+  const body = bodyDirty || codeMode ? currentBody() : p.body;
+  const fm = { ...p.work };
+  if (fieldsDirty || bodyDirty) for (const k of ['faq', 'src']) fm[k] = (fm[k] || []).filter(x => String(x[0]).trim() || String(x[1]).trim());
+  return serializePost(fm, body);
+}
+async function save(quiet = false) {
+  const p = S.cur;
+  if (!dirty() && !codeMode) { if (!quiet) toast('Nada mudou desde o último salvamento.'); return true; }
+  const txt = fileText();
+  let parsed; try { parsed = parsePost(txt); } catch (e) { toast(e.message, true); return false; }
+  loading(p.mode === 'pr' ? 'Salvando...' : 'Salvando e publicando...');
+  try {
+    let res;
+    try { res = await putFile(p.path, textToB64(txt), `Painel: ajustes em ${p.id}`, p.branch, p.sha); }
+    catch (e) {
+      if (e.status !== 409 && e.status !== 422) throw e;
+      // alguém (ou o robô) mudou o arquivo enquanto você editava: busca a versão nova
+      const latest = await getFile(p.path, p.branch);
+      if (b64ToText(latest.content) !== p.raw) {
+        loading();
+        const go = await modal({ title: 'O arquivo mudou enquanto você editava', html: '<p>Outra pessoa (ou o assistente) alterou este post depois que você abriu. Quer gravar a sua versão por cima?</p>', ok: 'Gravar a minha versão', danger: true });
+        if (!go) return false;
+        loading('Salvando...');
+      }
+      res = await putFile(p.path, textToB64(txt), `Painel: ajustes em ${p.id}`, p.branch, latest.sha);
+    }
+    Object.assign(p, { sha: res.content.sha, raw: txt, fm: parsed.fm, body: parsed.body });
+    p.work = structuredClone(parsed.fm); p.workBody = parsed.body;
+    bodyDirty = fieldsDirty = false;
+    if (codeMode) $('#code').value = parsed.body;
+    $('#ed-name').textContent = p.fm.title || p.id;
+    $('#saved-msg').textContent = 'Salvo ✓';
+    loading(); if (!quiet) toast(p.mode === 'pr' ? 'Salvo. O post ainda não foi publicado.' : 'Salvo! O blog atualiza em 1 a 2 minutos.');
+    return true;
+  } catch (e) { fail(e); return false; }
+}
+$('#btn-save').addEventListener('click', () => save());
+
+$('#btn-publish').addEventListener('click', async () => {
+  const p = S.cur;
+  const cs = checks({ ...p, fm: p.work, body: currentBody() });
+  if (cs.some(c => c.lvl === 'err')) return toast('Corrija os itens em vermelho da checagem antes de publicar.', true);
+  if (p.mode === 'main') return save();
+  const warns = cs.filter(c => c.lvl === 'warn');
+  const others = S.pending.filter(x => x.pr.number === p.pr.number && x !== p);
+  const when = p.work.draft ? 'Ele está marcado como <b>rascunho</b> e não vai aparecer no blog.' : p.work.date > todayBR() ? `Ele entra no ar em <b>${fmtDate(p.work.date)}</b>, às 6h.` : 'Ele entra no ar em 1 a 2 minutos.';
+  const ok = await modal({
+    title: 'Aprovar e publicar este post?',
+    html: `<p>${when}</p>${warns.length ? `<p>Ainda há ${warns.length} ponto(s) para conferir na checagem. Pode publicar assim mesmo.</p>` : ''}${others.length ? `<p>Esta proposta também traz: ${others.map(o => `<b>${esc(o.fm.title || o.id)}</b>`).join(', ')}. Tudo será publicado junto.</p>` : ''}`,
+    ok: 'Publicar'
+  });
+  if (!ok) return;
+  if (!(await save(true))) return;
+  loading('Publicando...');
+  try {
+    try { await gh(`${R}/pulls/${p.pr.number}/merge`, { method: 'PUT', body: { merge_method: 'squash', commit_title: `${p.pr.title} (#${p.pr.number})` } }); }
+    catch (e) {
+      if (e.status === 405 && /squash/i.test(e.message)) await gh(`${R}/pulls/${p.pr.number}/merge`, { method: 'PUT', body: { merge_method: 'merge' } });
+      else if (e.status === 405 || e.status === 409) throw new Error('O GitHub ainda está processando esta proposta. Espere uns segundos e clique de novo. Detalhe: ' + e.message);
+      else throw e;
+    }
+    if (p.pr.head.repo?.full_name === `${OWNER}/${REPO}`) gh(`${R}/git/refs/heads/${enc(p.branch)}`, { method: 'DELETE' }).catch(() => { });
+    const url = `${location.origin}${BASE}/${p.id}/`;
+    loading();
+    await modal({ title: 'Publicado! 🎉', html: `<p>${when}</p><p>Endereço: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>`, ok: 'Voltar para a lista' });
+    S.cur = null; await loadAll();
+  } catch (e) { fail(e); }
+});
+
+$('#btn-ask').addEventListener('click', async () => {
+  const p = S.cur;
+  const txt = await modal({ title: 'Pedir ajuste', html: '<p>Escreva o que precisa mudar. O pedido fica registrado na proposta do post para quem escreveu fazer a correção.</p>', text: '', placeholder: 'Ex.: troque a foto, explique melhor o prazo de entrega, cite a fonte do número de famílias...', ok: 'Enviar pedido' });
+  if (!txt) return;
+  if (dirty() && !(await save(true))) return;
+  loading('Enviando...');
+  try {
+    await gh(`${R}/issues/${p.pr.number}/comments`, { method: 'POST', body: { body: `**Pedido de ajuste** (enviado pelo painel do blog) no post \`${p.path}\`:\n\n${txt}` } });
+    loading(); toast('Pedido enviado. O post continua na fila até você aprovar.');
+  } catch (e) { fail(e); }
+});
+
+$('#btn-reject').addEventListener('click', async () => {
+  const p = S.cur;
+  const why = await modal({ title: 'Descartar este post?', html: '<p>A proposta é fechada e o post não é publicado. Se mudar de ideia, dá para reabrir no GitHub. Se quiser, diga o motivo:</p>', text: '', placeholder: 'Motivo (opcional)', ok: 'Descartar', danger: true });
+  if (why === null) return;
+  loading('Descartando...');
+  try {
+    await gh(`${R}/issues/${p.pr.number}/comments`, { method: 'POST', body: { body: `**Post descartado** pelo painel do blog.${why ? `\n\nMotivo: ${why}` : ''}` } });
+    await gh(`${R}/pulls/${p.pr.number}`, { method: 'PATCH', body: { state: 'closed' } });
+    bodyDirty = fieldsDirty = false; S.cur = null;
+    toast('Post descartado.'); await loadAll();
+  } catch (e) { fail(e); }
+});
+
+$('#back').addEventListener('click', async () => {
+  if (dirty() && !(await modal({ title: 'Sair sem salvar?', html: '<p>As alterações que você fez neste post vão se perder.</p>', ok: 'Sair sem salvar', danger: true }))) return;
+  bodyDirty = fieldsDirty = false; setCode(false); S.cur = null; renderList(); show('v-list');
+});
+addEventListener('beforeunload', e => { if (S.cur && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- início ----------
+$('#token-link').href = TOKEN_URL;
+$('#blog-link').href = `${BASE}/`;
+$('#login-form').addEventListener('submit', e => { e.preventDefault(); login($('#token').value); });
+$('#logout').addEventListener('click', () => logout());
+$('#reload').addEventListener('click', () => loadAll().catch(fail));
+if (token) login(token); else show('v-login');
