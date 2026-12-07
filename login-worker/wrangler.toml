@@ -1,0 +1,10 @@
+# Opcional: só para quem publica pelo terminal (npx wrangler deploy).
+# Pelo site da Cloudflare não é preciso este arquivo: basta colar o worker.js.
+name = "casafort-painel-login"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Rota no domínio do blog (o registro "blog" precisa estar com a nuvem laranja na Cloudflare)
+routes = [{ pattern = "blog.casafortsp.com.br/painel/auth/*", zone_name = "casafortsp.com.br" }]
+
+# Segredos (não escreva aqui): npx wrangler secret put GITHUB_TOKEN  e  npx wrangler secret put SENHAS

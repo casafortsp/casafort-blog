@@ -25,6 +25,16 @@
     <p class="eyebrow">Blog CASA FORT</p>
     <h1>Painel de revisão dos posts</h1>
     <p>Aqui você lê cada post novo do jeito que ele vai aparecer no blog, corrige o que quiser e publica com um clique.</p>
+    <form class="pw-box" id="pw-form" autocomplete="on">
+      <div id="pw-box" hidden>
+        <label>Nome<input id="pw-name" name="username" autocomplete="username" autocapitalize="none" required></label>
+        <label>Senha<input id="pw-pass" name="password" type="password" autocomplete="current-password" required></label>
+        <button class="button primary" type="submit">Entrar</button>
+        <small>Nome e senha são passados pelo administrador do blog.</small>
+      </div>
+    </form>
+    <details class="token-box" id="token-box" open>
+    <summary>Entrar com chave de acesso do GitHub</summary>
     <ol class="login-steps">
       <li><span>1</span><div><strong>Crie sua chave de acesso no GitHub</strong> (só na primeira vez). <a class="button small" id="token-link" target="_blank" rel="noopener">Criar chave no GitHub ↗</a>
         <small>Na página que abrir: em <b>Repository access</b>, escolha <b>Only select repositories</b> e marque <b>casafort-blog</b>. As permissões já vêm marcadas. Desça até o fim e clique em <b>Generate token</b>. Copie o código que começa com <code>github_pat_</code>.</small></div></li>
@@ -32,6 +42,7 @@
         <form id="login-form" class="login-form"><input id="token" type="password" autocomplete="off" placeholder="github_pat_..." required><button class="button" type="submit">Entrar</button></form>
         <small>A chave fica guardada só neste navegador. Para tirar, clique em <b>Sair</b>.</small></div></li>
     </ol>
+    </details>
     <p class="login-error" id="login-error" hidden></p>
   </section>
 </main>

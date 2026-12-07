@@ -82,7 +82,27 @@ Página para revisar, editar e publicar posts sem mexer no GitHub: **blog.casafo
 - **Checagem automática:** campos obrigatórios, tamanho do título e da descrição, menção a "Casa Fort" e "cooperativa habitacional", aviso de "comprar" (usar "adquirir"), fontes e foto.
 - **Botões:** *Salvar* (commit na branch do PR), *Aprovar e publicar* (merge do PR; o Actions publica), *Pedir ajuste* (comentário no PR), *Descartar* (fecha o PR). Em posts já publicados, *Salvar e publicar* grava direto na `main` e *Excluir* apaga o arquivo do post na `main`.
 - **Pauta:** o botão *Ver pauta de posts* mostra o `PAUTA.md` dentro do painel (com a próxima data destacada). Se a pauta ainda estiver num PR, aparece o botão *Aprovar pauta* (merge do PR).
-- **Acesso:** chave pessoal do GitHub (fine-grained token) só do repositório `casafort-blog`, com permissão de escrita em *Contents* e *Pull requests*. A chave fica guardada apenas no navegador de quem usa; sem ela o painel não faz nada. Não há servidor nem custo.
+- **Acesso:** duas formas.
+  - **Nome e senha** (para a equipe, sem conta no GitHub): o painel fala com o servidor de login (`login-worker/`, um Cloudflare Worker grátis). A chave do GitHub fica guardada só nesse servidor, como segredo; o navegador nunca a vê. O servidor repassa ao GitHub só as ações do painel, só neste repositório, e anota em cada mudança quem fez ("Feito no painel por maria"). A sessão dura 30 dias. Só aparece quando o servidor está no ar.
+  - **Chave de acesso do GitHub**: chave pessoal (fine-grained token) só do repositório `casafort-blog`, com escrita em *Contents* e *Pull requests*, colada no painel. Continua funcionando como antes.
+
+### Ligar o login por senha (uma vez só)
+
+1. **Criar a chave do servidor** (no GitHub, logado como `casafortsp`). Abra o painel, clique em *Entrar com chave de acesso do GitHub* → **Criar chave no GitHub**, e siga os mesmos passos de sempre (repositório `casafort-blog`; as permissões já vêm marcadas). Copie o código `github_pat_...`. Ela vale até 1 ano; quando vencer, gere outra e troque no passo 2.
+2. **Criar o Worker** (na Cloudflare). *Workers & Pages* → **Create** → *Worker* (modelo "Hello World") → nome `casafort-painel-login` → **Deploy**.
+   - **Edit code**: apague tudo, cole o conteúdo de `login-worker/worker.js` e clique em **Deploy**.
+   - *Settings* → *Variables and Secrets* → **Add**, tipo **Secret**:
+     - `GITHUB_TOKEN` = o código `github_pat_...` do passo 1.
+     - `SENHAS` = as pessoas e senhas, assim: `luiz:SenhaDoLuiz;maria:SenhaDaMaria` (nome sem espaço; maiúsculas e acentos não importam; senha sem `;`).
+     - Salve com **Deploy**.
+   - *Settings* → *Domains & Routes* → **Add** → *Route*: zona `casafortsp.com.br`, rota `blog.casafortsp.com.br/painel/auth/*` → **Add route**. (O registro `blog` precisa continuar com a nuvem laranja.)
+3. **Pronto.** Abra o painel: aparecem os campos **Nome** e **Senha**. Para conferir, `https://blog.casafortsp.com.br/painel/auth/config` deve mostrar `{"senha":true}`.
+
+Se preferir deixar o Worker só no endereço `*.workers.dev`, pule a rota e troque `AUTH_URL` em `painel/painel.js` por esse endereço.
+
+### Dar, trocar ou tirar acesso
+
+Na Cloudflare, no Worker: *Settings* → *Variables and Secrets* → edite `SENHAS` → **Deploy**. Para dar acesso, acrescente `;nome:senha`. Para tirar, apague a pessoa. Qualquer mudança em `SENHAS` desconecta todo mundo, e cada um entra de novo com a senha atual.
 
 ## Rodar no computador
 
@@ -98,4 +118,5 @@ npx serve _site       # opcional, para ver no navegador
 - `src/site.css` CSS do site principal (casafortsp.com.br), `src/blog.css` camada do blog, `src/blog.js` menu, filtro e formulário
 - `build.mjs` gerador; `src/template.mjs` visual das páginas (usado também pela prévia do painel)
 - `painel/` painel de revisão dos posts (publicado em `/painel/`, fora do Google)
+- `login-worker/` servidor de login do painel (Cloudflare Worker; não vai para o site)
 - `.github/workflows/deploy.yml` build e publicação no GitHub Pages

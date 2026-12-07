@@ -37,7 +37,16 @@ h1{font-size:clamp(1.6rem,3vw,2.3rem);text-transform:uppercase;line-height:1.05}
 .login-steps small{display:block;color:var(--muted);margin-top:10px}
 .login-form{display:flex;gap:10px;flex-wrap:wrap}
 .login-form input{flex:1;min-width:220px}
-.login-error{background:#fbe9e7;color:var(--err);padding:12px 14px;border-radius:8px;font-weight:700}
+.pw-box>div{margin-top:24px;display:grid;gap:14px;max-width:360px}
+.pw-box>div[hidden]{display:none}
+.pw-box label{display:grid;gap:6px;font-weight:700;color:var(--navy)}
+.pw-box .button{justify-self:start;padding:13px 34px}
+.pw-box small{color:var(--muted)}
+.token-box{margin-top:18px}
+.token-box>summary{display:none}
+.token-box.alt{border-top:1px solid #e3e8ef;padding-top:16px;margin-top:24px}
+.token-box.alt>summary{display:list-item;cursor:pointer;color:var(--muted);font-weight:700}
+.login-error{margin-top:18px;background:#fbe9e7;color:var(--err);padding:12px 14px;border-radius:8px;font-weight:700}
 
 input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:9px 11px}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)}
