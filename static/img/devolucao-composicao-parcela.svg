@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 520" width="700" height="520" role="img" aria-labelledby="t d">
+<title id="t">Para onde vai cada pagamento mensal na Casa Fort</title>
+<desc id="d">A cada 100 partes pagas em quotas, mais 20 vão ao Fundo Administrativo e 20 ao Fundo de Contingência. As quotas são do cooperado e são corrigidas pelo IPCA; os fundos pagam a administração e a correção das quotas e não são devolvidos.</desc>
+<style>
+.h{font:800 30px Arial,Helvetica,sans-serif;fill:#123765;letter-spacing:-.5px}
+.s{font:700 17px Arial,Helvetica,sans-serif;fill:#ff9a16;letter-spacing:2px}
+.w{font:800 26px Arial,Helvetica,sans-serif;fill:#fff}
+.wd{font:800 22px Arial,Helvetica,sans-serif;fill:#081d38}
+.k{font:800 24px Arial,Helvetica,sans-serif;fill:#123765}
+.b{font:400 21px Arial,Helvetica,sans-serif;fill:#4f5868}
+</style>
+<rect width="700" height="520" fill="#fff"/>
+<text x="40" y="58" class="s">PAGAMENTO MENSAL</text>
+<text x="40" y="98" class="h">Para onde vai cada parcela</text>
+<rect x="40" y="130" width="440" height="90" rx="10" fill="#123765"/>
+<rect x="480" y="130" width="90" height="90" fill="#ff9a16"/>
+<rect x="570" y="130" width="90" height="90" rx="10" fill="#ffd085"/>
+<rect x="570" y="130" width="20" height="90" fill="#ffd085"/>
+<text x="260" y="168" text-anchor="middle" class="w">100 partes</text>
+<text x="260" y="200" text-anchor="middle" class="w" style="font-weight:400;font-size:21px">quotas-partes</text>
+<text x="525" y="185" text-anchor="middle" class="wd">20</text>
+<text x="615" y="185" text-anchor="middle" class="wd">20</text>
+<line x1="40" y1="250" x2="660" y2="250" stroke="#e3e6ea" stroke-width="2"/>
+<rect x="40" y="280" width="22" height="22" rx="4" fill="#123765"/>
+<text x="76" y="300" class="k">Quotas: são do cooperado</text>
+<text x="76" y="332" class="b">Corrigidas pelo IPCA. Na entrega, abatem o</text>
+<text x="76" y="360" class="b">valor do apartamento. Na saída, voltam com 20%</text>
+<text x="76" y="388" class="b">de desconto.</text>
+<rect x="40" y="420" width="11" height="22" fill="#ff9a16"/><rect x="51" y="420" width="11" height="22" fill="#ffd085"/>
+<text x="76" y="440" class="k">Fundos Administrativo e de Contingência</text>
+<text x="76" y="472" class="b">Pagam a gestão e a correção das quotas.</text>
+<text x="76" y="500" class="b">Não são devolvidos na saída.</text>
+</svg>
