@@ -98,7 +98,7 @@ Página para revisar, editar e publicar posts sem mexer no GitHub: **blog.casafo
    - *Settings* → *Domains & Routes* → **Add** → *Route*: zona `casafortsp.com.br`, rota `blog.casafortsp.com.br/painel/auth/*` → **Add route**. (O registro `blog` precisa continuar com a nuvem laranja.)
 3. **Pronto.** Abra o painel: aparecem os campos **Nome** e **Senha**. Para conferir, `https://blog.casafortsp.com.br/painel/auth/config` deve mostrar `{"senha":true}`.
 
-Se preferir deixar o Worker só no endereço `*.workers.dev`, pule a rota e troque `AUTH_URL` em `painel/painel.js` por esse endereço.
+**Como está hoje (07/12/2026):** o Worker roda numa conta Cloudflare própria do blog, sem rota no domínio, no endereço `https://casafort-painel-login.fortleste-oficial.workers.dev` (é o `AUTH_URL` em `painel/painel.js`). A chave `GITHUB_TOKEN` se chama "Servidor de login do painel CASA FORT" no GitHub e vence em 07/12/2027: antes disso, gere outra e troque o segredo no Worker.
 
 ### Dar, trocar ou tirar acesso
 

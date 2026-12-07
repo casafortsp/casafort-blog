@@ -17,12 +17,12 @@ setBase(BASE);
 const IMG_RE = new RegExp('(["\'(])' + BASE.replace(/[.*+?^$|()[\]{}\\/]/g, '\\$&') + '/img/([^"\')\\s]+)', 'g');
 const TOKEN_KEY = 'cf-painel-token';
 const SESSION_KEY = 'cf-painel-sessao'; // { sessao, nome, exp } quando a entrada foi por senha
-// Endereço do servidor de login (login-worker/). Padrão: rota no próprio domínio do blog.
-// Se o Worker ficar num endereço *.workers.dev, troque aqui.
-const AUTH_URL = location.origin + BASE + '/painel/auth';
+// Endereço do servidor de login (login-worker/), na conta Cloudflare do blog (fortleste.oficial).
+// Se um dia ele passar para uma rota do domínio, use: location.origin + BASE + '/painel/auth'
+const AUTH_URL = 'https://casafort-painel-login.fortleste-oficial.workers.dev';
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
   name: 'Painel do blog CASA FORT', description: 'Revisar, editar e publicar posts do blog pelo painel /painel/',
-  target_name: OWNER, expires_in: '366', contents: 'write', pull_requests: 'write'
+  target_name: OWNER, expires_in: '365', contents: 'write', pull_requests: 'write'
 });
 
 const $ = s => document.querySelector(s);
