@@ -82,7 +82,33 @@ Página para revisar, editar e publicar posts sem mexer no GitHub: **blog.casafo
 - **Checagem automática:** campos obrigatórios, tamanho do título e da descrição, menção a "Casa Fort" e "cooperativa habitacional", aviso de "comprar" (usar "adquirir"), fontes e foto.
 - **Botões:** *Salvar* (commit na branch do PR), *Aprovar e publicar* (merge do PR; o Actions publica), *Pedir ajuste* (comentário no PR), *Descartar* (fecha o PR). Em posts já publicados, *Salvar e publicar* grava direto na `main` e *Excluir* apaga o arquivo do post na `main`.
 - **Pauta:** o botão *Ver pauta de posts* mostra o `PAUTA.md` dentro do painel (com a próxima data destacada). Se a pauta ainda estiver num PR, aparece o botão *Aprovar pauta* (merge do PR).
-- **Acesso:** chave pessoal do GitHub (fine-grained token) só do repositório `casafort-blog`, com permissão de escrita em *Contents* e *Pull requests*. A chave fica guardada apenas no navegador de quem usa; sem ela o painel não faz nada. Não há servidor nem custo.
+- **Acesso:** duas formas, e a chave fica guardada apenas no navegador de quem usa.
+  - **Entrar com GitHub** (para a equipe, sem colar nada): login pelo GitHub App *Painel do blog CASA FORT*. Só aparece quando o servidor de login (`login-worker/`) está no ar. Entra quem é colaborador do repositório com permissão de escrita.
+  - **Chave de acesso**: chave pessoal do GitHub (fine-grained token) só do repositório `casafort-blog`, com escrita em *Contents* e *Pull requests*. Continua funcionando como antes.
+
+### Ligar o "Entrar com GitHub" (uma vez só)
+
+O painel é estático. Para o login pelo GitHub existe um servidor bem pequeno, `login-worker/worker.js`, que roda grátis na Cloudflare (plano Workers Free) e só troca o código do GitHub pela chave de acesso. Ele não guarda nada.
+
+1. **Criar o GitHub App** (no GitHub, logado como `casafortsp`). Abra [este link já preenchido](https://github.com/settings/apps/new?name=Painel%20do%20blog%20CASA%20FORT&description=Login%20do%20painel%20de%20revis%C3%A3o%20dos%20posts&url=https%3A%2F%2Fblog.casafortsp.com.br%2Fpainel%2F&callback_urls%5B%5D=https%3A%2F%2Fblog.casafortsp.com.br%2Fpainel%2F&public=false&webhook_active=false&contents=write&pull_requests=write), desça até o fim e clique em **Create GitHub App**.
+   - Na página do app, copie o **Client ID**.
+   - Clique em **Generate a new client secret** e copie o código (ele só aparece uma vez).
+   - No menu da esquerda, **Install App** → **Install** → **Only select repositories** → marque `casafort-blog` → **Install**.
+2. **Criar o Worker** (na Cloudflare). *Workers & Pages* → **Create** → *Worker* (modelo "Hello World") → nome `casafort-painel-login` → **Deploy**.
+   - **Edit code**: apague tudo, cole o conteúdo de `login-worker/worker.js` e clique em **Deploy**.
+   - *Settings* → *Variables and Secrets* → **Add**: `CLIENT_ID` (tipo *Text*, o Client ID) e `CLIENT_SECRET` (tipo *Secret*, o client secret). Salve com **Deploy**.
+   - *Settings* → *Domains & Routes* → **Add** → *Route*: zona `casafortsp.com.br`, rota `blog.casafortsp.com.br/painel/auth/*` → **Add route**. (O registro `blog` precisa continuar com a nuvem laranja.)
+3. **Pronto.** Abra o painel: aparece o botão **Entrar com GitHub**. Para conferir, `https://blog.casafortsp.com.br/painel/auth/config` deve mostrar o Client ID.
+
+Se preferir deixar o Worker só no endereço `*.workers.dev`, pule a rota e troque `AUTH_URL` em `painel/painel.js` por esse endereço.
+
+### Dar acesso a outra pessoa
+
+1. A pessoa cria uma conta grátis no GitHub (se ainda não tiver) e passa o nome de usuário.
+2. No repositório: *Settings* → *Collaborators* → **Add people** → nome de usuário → papel **Write**.
+3. A pessoa aceita o convite que chega por e-mail, abre `blog.casafortsp.com.br/painel/` e clica em **Entrar com GitHub** → **Authorize**.
+
+Para tirar o acesso, remova a pessoa em *Collaborators*. A sessão no painel dura 8 horas e se renova sozinha por até 6 meses enquanto a pessoa for colaboradora.
 
 ## Rodar no computador
 
@@ -98,4 +124,5 @@ npx serve _site       # opcional, para ver no navegador
 - `src/site.css` CSS do site principal (casafortsp.com.br), `src/blog.css` camada do blog, `src/blog.js` menu, filtro e formulário
 - `build.mjs` gerador; `src/template.mjs` visual das páginas (usado também pela prévia do painel)
 - `painel/` painel de revisão dos posts (publicado em `/painel/`, fora do Google)
+- `login-worker/` servidor de login do painel (Cloudflare Worker; não vai para o site)
 - `.github/workflows/deploy.yml` build e publicação no GitHub Pages
