@@ -12,7 +12,7 @@
 // Segredos na Cloudflare (Settings > Variables and Secrets, tipo Secret):
 //   GITHUB_TOKEN  chave fine-grained só do repositório casafort-blog, Contents + Pull requests: Read and write
 //   SENHAS        pessoas e senhas, assim: luiz:senha-do-luiz;maria:senha-da-maria
-//                 (nome sem espaço; a senha não pode ter ";"). Trocar uma senha derruba as sessões abertas.
+//                 (nome sem espaço, maiúsculas e acentos não importam; a senha não pode ter ";"). Trocar uma senha derruba as sessões abertas.
 // Opcional (texto): ALLOWED_ORIGINS, padrão https://blog.casafortsp.com.br,https://casafortsp.github.io
 
 const OWNER = 'casafortsp', REPO = 'casafort-blog', MAIN = 'main';
@@ -36,13 +36,15 @@ const ALLOWED = [
 const enc = new TextEncoder();
 const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+// nome sem maiúsculas e sem acento: "Comunicação" = "comunicacao"
+const normName = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function users(env) {
   const m = new Map();
   for (const item of (env.SENHAS || '').split(';')) {
     const i = item.indexOf(':');
-    if (i > 0) m.set(item.slice(0, i).trim().toLowerCase(), item.slice(i + 1).trim());
+    if (i > 0) m.set(normName(item.slice(0, i)), item.slice(i + 1).trim());
   }
   return m;
 }
@@ -95,7 +97,7 @@ export default {
 
     if (action === 'login' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch { return json({ message: 'Pedido inválido.' }, 400); }
-      const nome = String(b.nome || '').trim().toLowerCase(), senha = String(b.senha || '');
+      const nome = normName(b.nome), senha = String(b.senha || '');
       const certa = users(env).get(nome);
       if (!(await sameText(senha, certa ?? '\u0000' + senha)) || !certa) { await sleep(800); return json({ message: 'Nome ou senha errados.' }, 401); }
       return json(await makeSession(env, nome));

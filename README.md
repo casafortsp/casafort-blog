@@ -93,7 +93,7 @@ Página para revisar, editar e publicar posts sem mexer no GitHub: **blog.casafo
    - **Edit code**: apague tudo, cole o conteúdo de `login-worker/worker.js` e clique em **Deploy**.
    - *Settings* → *Variables and Secrets* → **Add**, tipo **Secret**:
      - `GITHUB_TOKEN` = o código `github_pat_...` do passo 1.
-     - `SENHAS` = as pessoas e senhas, assim: `luiz:SenhaDoLuiz;maria:SenhaDaMaria` (nome sem espaço; senha sem `;`).
+     - `SENHAS` = as pessoas e senhas, assim: `luiz:SenhaDoLuiz;maria:SenhaDaMaria` (nome sem espaço; maiúsculas e acentos não importam; senha sem `;`).
      - Salve com **Deploy**.
    - *Settings* → *Domains & Routes* → **Add** → *Route*: zona `casafortsp.com.br`, rota `blog.casafortsp.com.br/painel/auth/*` → **Add route**. (O registro `blog` precisa continuar com a nuvem laranja.)
 3. **Pronto.** Abra o painel: aparecem os campos **Nome** e **Senha**. Para conferir, `https://blog.casafortsp.com.br/painel/auth/config` deve mostrar `{"senha":true}`.
