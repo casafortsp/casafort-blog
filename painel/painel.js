@@ -137,6 +137,10 @@ function checks(p) {
   add(/cooperativa habitacional/i.test(all) ? 'ok' : 'warn', 'Cita “cooperativa habitacional”', /cooperativa habitacional/i.test(all) ? '' : 'Inclua a expressão “Casa Fort cooperativa habitacional” no texto.');
   const buy = all.match(/\bcompr(ar|a|as|ou|e|em|ando|ado|ada|adores?)\b/gi);
   add(buy ? 'warn' : 'ok', buy ? `Aparece “${buy[0]}” ${buy.length > 1 ? `(${buy.length} vezes)` : ''}` : 'Usa “adquirir”, não “comprar”', buy ? 'Troque por “adquirir” ou “aquisição” (compras da própria cooperativa, como terreno, podem ficar).' : '');
+  const figs = (String(p.body).match(/<figure[\s>]/g) || []).length;
+  const noAlt = (String(p.body).match(/<img(?![^>]*\balt="[^"]+")[^>]*>/g) || []).length;
+  add(figs ? (noAlt ? 'warn' : 'ok') : 'warn', figs ? `${figs} imagem(ns) no corpo do post` : 'Sem imagens no corpo do post',
+    !figs ? 'Todo post precisa de pelo menos 1 imagem no texto (foto do empreendimento, infográfico ou mapa). Veja o README.' : noAlt ? 'Há imagem sem texto alternativo (alt).' : '');
   if (!(fm.src || []).length) add('warn', 'Sem fontes', 'Posts de notícia precisam citar de onde veio a informação.');
   else add('ok', `${fm.src.length} fonte(s) citada(s)`);
   if (fm.cat !== LEFT && !fm.img) add('warn', 'Sem foto de capa');
@@ -148,8 +152,9 @@ const level = cs => cs.some(c => c.lvl === 'err') ? 'err' : cs.some(c => c.lvl =
 
 // ---------- lista ----------
 const imgUrl = (name, p) => !name ? '' : p?.localImgs?.[name] ? p.localImgs[name]
-  : (p && p.branch !== MAIN && !S.allImages.includes(name)) ? `https://raw.githubusercontent.com/${OWNER}/${REPO}/${enc(p.branch)}/static/img/${encodeURIComponent(name)}`
-  : `${BASE}/img/${encodeURIComponent(name)}`;
+  : (p && p.branch !== MAIN && !S.allImages.includes(name)) ? `https://raw.githubusercontent.com/${OWNER}/${REPO}/${enc(p.branch)}/static/img/${encPath(name)}`
+  : `${BASE}/img/${encPath(name)}`;
+function encPath(name) { return name.split('/').map(encodeURIComponent).join('/'); }
 function alertsLabel(cs) {
   const n = cs.filter(c => c.lvl === 'warn' || c.lvl === 'err').length;
   return `<span class="alerts ${level(cs)}">${n ? `${n} ponto(s) para conferir` : '✓ Tudo certo'}</span>`;
