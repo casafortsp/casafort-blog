@@ -1,9 +1,9 @@
 // Painel de revisão do Blog CASA FORT.
-// Roda só no navegador e conversa direto com a API do GitHub. Duas formas de entrar:
-//  - "Entrar com GitHub": login pelo GitHub App do painel. O único servidor é um Cloudflare Worker
-//    (login-worker/) que troca o código do GitHub pela chave; a chave fica no localStorage.
-//  - Chave de acesso (fine-grained token) colada à mão, também guardada no localStorage.
-// O blog continua 100% estático.
+// Roda só no navegador. Duas formas de entrar:
+//  - Nome e senha: o painel fala com o servidor de login (login-worker/, um Cloudflare Worker),
+//    que guarda a chave do GitHub e repassa só as ações do painel. Ninguém precisa de conta no GitHub.
+//  - Chave de acesso do GitHub (fine-grained token) colada à mão: fala direto com a API do GitHub.
+// Sessão e chave ficam no localStorage. O blog continua 100% estático.
 //  - Posts aguardando revisão = pull requests abertos que trazem arquivos posts/*.html.
 //  - Salvar = commit na branch do PR (ou na main, para posts já publicados).
 //  - Aprovar e publicar = merge do PR; o GitHub Actions publica o blog em 1 a 2 minutos.
@@ -16,12 +16,10 @@ const BASE = location.pathname.replace(/\/painel(\/.*)?$/, '');
 setBase(BASE);
 const IMG_RE = new RegExp('(["\'(])' + BASE.replace(/[.*+?^$|()[\]{}\\/]/g, '\\$&') + '/img/([^"\')\\s]+)', 'g');
 const TOKEN_KEY = 'cf-painel-token';
-const AUTH_KEY = 'cf-painel-auth'; // { refresh, exp } quando a entrada foi pelo GitHub
-const PKCE_KEY = 'cf-painel-pkce';
+const SESSION_KEY = 'cf-painel-sessao'; // { sessao, nome, exp } quando a entrada foi por senha
 // Endereço do servidor de login (login-worker/). Padrão: rota no próprio domínio do blog.
 // Se o Worker ficar num endereço *.workers.dev, troque aqui.
 const AUTH_URL = location.origin + BASE + '/painel/auth';
-const REDIRECT_URI = location.origin + BASE + '/painel/';
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
   name: 'Painel do blog CASA FORT', description: 'Revisar, editar e publicar posts do blog pelo painel /painel/',
   target_name: OWNER, expires_in: '366', contents: 'write', pull_requests: 'write'
@@ -30,24 +28,20 @@ const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + ne
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let token = localStorage.getItem(TOKEN_KEY) || '';
-let auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+let sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
 const S = { posts: [], pending: [], others: [], pautaPR: null, images: [], allImages: [], cur: null };
 
 // ---------- GitHub ----------
-async function gh(path, { method = 'GET', body } = {}, retried = false) {
-  if (auth?.exp && Date.now() > auth.exp - 120000) await refreshToken().catch(() => { });
-  const r = await fetch('https://api.github.com' + path, {
+async function gh(path, { method = 'GET', body } = {}) {
+  const r = await fetch((sess ? AUTH_URL + '/api' : 'https://api.github.com') + path, {
     method, cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Authorization: 'Bearer ' + (sess ? sess.sessao : token), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined
   });
   if (r.status === 204) return null;
   const j = await r.json().catch(() => null);
   if (!r.ok) {
-    if (r.status === 401) {
-      if (auth && !retried && await refreshToken().then(() => true, () => false)) return gh(path, { method, body }, true);
-      logout(auth ? 'Sua sessão expirou. Clique em Entrar com GitHub de novo.' : 'Sua chave de acesso expirou ou foi apagada. Crie outra e entre de novo.');
-    }
+    if (r.status === 401) logout(sess ? 'Sua sessão expirou. Entre de novo com seu nome e senha.' : 'Sua chave de acesso expirou ou foi apagada. Crie outra e entre de novo.');
     const e = new Error(j?.message || r.statusText); e.status = r.status; throw e;
   }
   return j;
@@ -76,82 +70,45 @@ const show = v => { for (const id of ['v-login', 'v-list', 'v-edit', 'v-pauta'])
 
 // ---------- entrada ----------
 function logout(msg) {
-  token = ''; auth = null; localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(AUTH_KEY);
+  token = ''; sess = null; localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(SESSION_KEY);
   $('#top-user').hidden = true; show('v-login');
   const e = $('#login-error'); e.hidden = !msg; e.textContent = msg || '';
 }
 async function login(t) {
-  token = t.trim();
-  loading(auth ? 'Entrando...' : 'Conferindo a chave...');
+  token = sess ? '' : t.trim();
+  loading(sess ? 'Entrando...' : 'Conferindo a chave...');
   try {
     const repo = await gh(R);
-    if (!repo.permissions?.push) throw new Error(auth
-      ? 'Sua conta do GitHub ainda não tem acesso ao blog. Peça ao administrador do blog para convidar sua conta como colaboradora do repositório casafort-blog. Depois de aceitar o convite (chega por e-mail), entre de novo.'
-      : 'Essa chave não tem permissão para alterar o blog. Crie a chave de novo marcando o repositório casafort-blog.');
-    localStorage.setItem(TOKEN_KEY, token);
+    if (!repo.permissions?.push) throw new Error(sess ? 'A chave do GitHub guardada no servidor de login não tem permissão para alterar o blog. Avise o administrador do blog.' : 'Essa chave não tem permissão para alterar o blog. Crie a chave de novo marcando o repositório casafort-blog.');
+    if (!sess) localStorage.setItem(TOKEN_KEY, token);
     const me = await gh('/user').catch(() => null);
     $('#user-name').textContent = me ? 'Olá, ' + (me.name || me.login).split(' ')[0] : '';
     $('#top-user').hidden = false;
     await loadAll();
   } catch (e) {
     loading();
-    if (!auth && (e.status === 404 || e.status === 403)) e.message = 'Essa chave não dá acesso ao repositório casafort-blog. Na criação, escolha "Only select repositories" e marque casafort-blog.';
+    if (!sess && (e.status === 404 || e.status === 403)) e.message = 'Essa chave não dá acesso ao repositório casafort-blog. Na criação, escolha "Only select repositories" e marque casafort-blog.';
     logout(e.message);
   }
 }
 
-// ---------- entrar com GitHub ----------
-const b64url = bytes => bytesToB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const randomStr = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
-function saveAuth(d) {
-  token = d.access_token; localStorage.setItem(TOKEN_KEY, token);
-  // chaves sem validade (se o GitHub App não expira chaves) não precisam de renovação
-  auth = d.refresh_token ? { refresh: d.refresh_token, exp: Date.now() + (d.expires_in || 28800) * 1000 } : { refresh: '', exp: 0 };
-  localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
-}
-async function authPost(action, body) {
-  const r = await fetch(`${AUTH_URL}/${action}`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) { const e = new Error(j.error_description || j.error || 'O servidor de login não respondeu.'); e.code = j.error; throw e; }
-  return j;
-}
-let refreshing = null;
-function refreshToken() {
-  if (!auth?.refresh) return Promise.reject(new Error('sem renovação'));
-  return refreshing ||= authPost('refresh', { refresh_token: auth.refresh }).then(saveAuth).finally(() => { refreshing = null; });
-}
-async function githubLogin() {
-  const btn = $('#gh-login'); btn.disabled = true;
-  try {
-    const verifier = randomStr(), state = randomStr();
-    const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
-    sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state }));
-    location.href = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({
-      client_id: $('#gh-login').dataset.clientId, redirect_uri: REDIRECT_URI, state,
-      code_challenge: challenge, code_challenge_method: 'S256'
-    });
-  } catch (e) { btn.disabled = false; fail(e); }
-}
-async function githubCallback(q) {
-  history.replaceState(null, '', location.pathname);
-  const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) || 'null');
-  sessionStorage.removeItem(PKCE_KEY);
-  if (q.get('error')) return logout(q.get('error') === 'access_denied' ? 'Você cancelou a entrada pelo GitHub.' : 'O GitHub não deixou entrar: ' + (q.get('error_description') || q.get('error')));
-  if (!saved || saved.state !== q.get('state')) return logout('A entrada pelo GitHub não pôde ser conferida. Tente de novo.');
+// ---------- entrar com nome e senha ----------
+async function passwordLogin(nome, senha) {
   loading('Entrando...');
   try {
-    saveAuth(await authPost('token', { code: q.get('code'), code_verifier: saved.verifier, redirect_uri: REDIRECT_URI }));
-    await login(token);
-  } catch (e) { loading(); logout('Não deu para entrar pelo GitHub: ' + e.message); }
+    const r = await fetch(`${AUTH_URL}/login`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, senha }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.sessao) throw new Error(j.message || 'O servidor de login não respondeu.');
+    sess = j; localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); localStorage.removeItem(TOKEN_KEY);
+    await login('');
+  } catch (e) { loading(); logout(e.message); }
 }
-// mostra o botão "Entrar com GitHub" só se o servidor de login estiver no ar
-async function setupGithubLogin() {
+// mostra o login por senha só se o servidor de login estiver no ar
+async function setupPasswordLogin() {
   try {
     const r = await fetch(`${AUTH_URL}/config`, { cache: 'no-store' });
-    const j = r.ok ? await r.json() : null;
-    if (!j?.client_id) return;
-    $('#gh-login').dataset.clientId = j.client_id;
-    $('#gh-box').hidden = false;
+    if (!(r.ok && (await r.json())?.senha)) return;
+    $('#pw-box').hidden = false;
     $('#token-box').open = false;
     $('#token-box').classList.add('alt');
   } catch { /* sem servidor de login: fica só a chave de acesso */ }
@@ -639,11 +596,10 @@ addEventListener('beforeunload', e => { if (S.cur && dirty()) { e.preventDefault
 // ---------- início ----------
 $('#token-link').href = TOKEN_URL;
 $('#blog-link').href = `${BASE}/`;
-$('#login-form').addEventListener('submit', e => { e.preventDefault(); auth = null; localStorage.removeItem(AUTH_KEY); login($('#token').value); });
-$('#gh-login').addEventListener('click', githubLogin);
+$('#login-form').addEventListener('submit', e => { e.preventDefault(); sess = null; localStorage.removeItem(SESSION_KEY); login($('#token').value); });
+$('#pw-form').addEventListener('submit', e => { e.preventDefault(); passwordLogin($('#pw-name').value, $('#pw-pass').value); $('#pw-pass').value = ''; });
 $('#logout').addEventListener('click', () => logout());
 $('#reload').addEventListener('click', () => loadAll().catch(fail));
-const q = new URLSearchParams(location.search);
-setupGithubLogin();
-if (q.has('code') || q.has('error')) githubCallback(q);
-else if (token) login(token); else show('v-login');
+setupPasswordLogin();
+if (sess && sess.exp > Date.now()) login('');
+else if (token) { sess = null; login(token); } else logout();

@@ -37,12 +37,14 @@ h1{font-size:clamp(1.6rem,3vw,2.3rem);text-transform:uppercase;line-height:1.05}
 .login-steps small{display:block;color:var(--muted);margin-top:10px}
 .login-form{display:flex;gap:10px;flex-wrap:wrap}
 .login-form input{flex:1;min-width:220px}
-.gh-box{margin-top:26px;display:grid;gap:10px;justify-items:start}
-.gh-box small{color:var(--muted)}
-.gh-button{display:inline-flex;align-items:center;gap:10px;font-size:1.05rem;padding:14px 26px}
+.pw-box>div{margin-top:24px;display:grid;gap:14px;max-width:360px}
+.pw-box>div[hidden]{display:none}
+.pw-box label{display:grid;gap:6px;font-weight:700;color:var(--navy)}
+.pw-box .button{justify-self:start;padding:13px 34px}
+.pw-box small{color:var(--muted)}
 .token-box{margin-top:18px}
 .token-box>summary{display:none}
-.token-box.alt{border-top:1px solid #e3e8ef;padding-top:16px}
+.token-box.alt{border-top:1px solid #e3e8ef;padding-top:16px;margin-top:24px}
 .token-box.alt>summary{display:list-item;cursor:pointer;color:var(--muted);font-weight:700}
 .login-error{margin-top:18px;background:#fbe9e7;color:var(--err);padding:12px 14px;border-radius:8px;font-weight:700}
 
