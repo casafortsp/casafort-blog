@@ -124,3 +124,5 @@ body{overflow-x:clip}
 @media (prefers-reduced-motion:reduce){.post-card>img{transition:none}}
 .lead-ok{color:#1d5b2e;background:#e6f4ea;border-radius:5px;margin:14px 0 0;padding:12px;font-size:.83rem;line-height:1.45}
 .post-card[hidden]{display:none}
+.article figure.info{background:var(--cream)}
+.article figure.info figcaption b{white-space:nowrap}

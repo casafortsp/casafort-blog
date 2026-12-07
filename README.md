@@ -62,6 +62,25 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 - `<ul>`, `<h2>`, `<h3>`, `<strong>`, links internos como `<a href="/outro-slug/">`
 - Imagem: `<figure><img src="/img/arquivo.webp" alt="descrição"><figcaption><span>Legenda</span><b>Crédito</b></figcaption></figure>`
 - Tabela comparativa: `<div class="scroll"><table class="compare">...</table></div>`
+- Infográfico ou mapa: `<figure class="info"><img src="/img/info/arquivo.svg" alt="descrição" width="800" height="600" loading="lazy"><figcaption><span>Legenda</span><b>Arte: CASA FORT</b></figcaption></figure>`
+
+### Imagens no corpo do post (obrigatório)
+
+Todo post novo precisa ter **pelo menos 1 imagem no meio do texto**, além da foto de capa (`img`). Posts com mais de 4 minutos de leitura devem ter 2. A imagem precisa **complementar a informação**, não só enfeitar:
+
+- **Infográfico** que resume o post: etapas (como funciona), comparação lado a lado, números principais, checklist, linha do tempo.
+- **Mapa ou diagrama esquemático**: estações de uma linha de metrô/trem, trajeto de uma obra, onde fica um lugar. Escreva "esquemático" ou "fora de escala" na imagem e na legenda, e só use nomes e números que estão no texto e nas fontes do post.
+- **Foto do empreendimento** de `static/img/` (apartamentos, plantas, lazer, portaria), quando o assunto for o Condomínio CASA FORT Peruíbe I ou a cooperativa. Não repita a foto da capa.
+
+Como fazer:
+
+1. Infográficos e mapas são SVG em `static/img/info/`, gerados por `tools/ilustracoes.py` (visual do site: azul `#123765`, laranja `#ff9a16`, fundo creme `#f5f1e8`, Arial, 800 px de largura, letras com 18 px ou mais, rodapé "CASA FORT Cooperativa Habitacional" e a fonte dos dados). Para um post novo, copie a função mais parecida, troque textos e números, chame-a no fim do arquivo e rode `python3 tools/ilustracoes.py`. Confira o resultado no navegador, inclusive na largura de celular.
+2. Insira com o bloco `<figure class="info">` acima, com `width` e `height` iguais ao `viewBox` do SVG e `loading="lazy"`.
+3. **Texto alternativo (`alt`)** descreve o que a imagem mostra, em uma frase, com a palavra-chave do post quando couber naturalmente (ex.: "Infográfico: como funciona a cooperativa habitacional..."). Não repita só o título.
+4. **Legenda** (`<span>`) diz o que é; **crédito** (`<b>`) é "Arte: CASA FORT" para os nossos infográficos, "Condomínio CASA FORT Peruíbe I" para as fotos do empreendimento, ou o autor e a licença para imagem de terceiros.
+5. Imagem de terceiros só com licença livre (Creative Commons ou domínio público, por exemplo do Wikimedia Commons), com autor e licença no crédito, convertida para WebP com até 1600 px de largura. Nunca use logotipo, mapa oficial ou arte de outra marca (Metrô, CPTM, Prefeitura etc.); desenhe a versão esquemática.
+
+O painel (`/painel/`) avisa quando o post não tem imagem no corpo ou tem imagem sem `alt`.
 
 ## Regras de texto
 
@@ -94,7 +113,8 @@ npx serve _site       # opcional, para ver no navegador
 ## Estrutura
 
 - `posts/` um arquivo por post
-- `static/img/` fotos e ícones (copiados para `/img/`)
+- `static/img/` fotos e ícones (copiados para `/img/`); `static/img/info/` infográficos e mapas em SVG
+- `tools/ilustracoes.py` gera os SVGs de `static/img/info/`
 - `src/site.css` CSS do site principal (casafortsp.com.br), `src/blog.css` camada do blog, `src/blog.js` menu, filtro e formulário
 - `build.mjs` gerador; `src/template.mjs` visual das páginas (usado também pela prévia do painel)
 - `painel/` painel de revisão dos posts (publicado em `/painel/`, fora do Google)
