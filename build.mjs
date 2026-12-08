@@ -34,6 +34,14 @@ function readPosts() {
 
 // ---------- build ----------
 const posts = order(readPosts());
+// Link para post que não está no ar (rascunho ou agendado) vira texto simples,
+// para não dar 404. Quando o post for publicado, o link volta sozinho no próximo build.
+{
+  const live = new Set(posts.map(p => p.id));
+  const all = new Set(fs.readdirSync(path.join(ROOT, 'posts')).filter(f => f.endsWith('.html')).map(f => f.replace(/\.html$/, '')));
+  for (const p of posts) p.body = p.body.replace(/<a\s[^>]*href="\/([a-z0-9-]+)\/(?:#[^"]*)?"[^>]*>([\s\S]*?)<\/a>/g,
+    (m, slug, text) => all.has(slug) && !live.has(slug) ? text : m);
+}
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'static'), OUT, { recursive: true });

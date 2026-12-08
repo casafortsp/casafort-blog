@@ -199,7 +199,7 @@ function renderList() {
   const pub = S.posts.filter(p => !p.error).map(p => ({ ...withDefaults(p.id, p.fm, ''), _p: p })).sort((a, b) => b.date.localeCompare(a.date));
   const row = p => `<div class="row"><span class="date">${fmtDate(p.date)}</span><div><div class="t">${esc(p.title)}</div><div class="c">${esc(p.kind)} · ${esc(p.cat)}${p.draft ? ' · rascunho' : ''}</div></div>${alertsLabel(checks(p._p))}<div class="acts"><button class="button ghost small" data-open="post:${esc(p.id)}">Editar</button><button class="button small danger-text" data-del="${esc(p.id)}">Excluir</button></div></div>`;
   const sched = pub.filter(p => p.date > today || p.draft), live = pub.filter(p => !(p.date > today || p.draft));
-  $('#scheduled').innerHTML = sched.length ? sched.map(row).join('') : '<div class="row"><span></span><div class="c">Nenhum post agendado.</div></div>';
+  $('#scheduled').innerHTML = sched.length ? sched.map(row).join('') : '<div class="row"><span></span><div class="c">Nenhum post agendado ou em rascunho.</div></div>';
   $('#published').innerHTML = live.map(row).join('');
 }
 document.addEventListener('click', e => {
