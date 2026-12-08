@@ -57,6 +57,7 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 | `src` | não | Fontes consultadas |
 | `updated` | não | Data da última atualização (`AAAA-MM-DD`) |
 | `draft` | não | `true` para não publicar |
+| `editoria` | sim, em post novo do agente | Editoria do tema (lista em `AGENTE.md`), usada para variar os assuntos |
 | `imagens` | sim, em post novo | Imagens sugeridas para fazer no ChatGPT (veja abaixo) |
 | `rank` | não | Ordem fixa dos posts antigos; posts novos não precisam |
 
@@ -89,6 +90,10 @@ No painel, o quadro **Imagens com o ChatGPT** junta a cena com as regras fixas (
 - **Enviar imagem**: escolha o arquivo que o ChatGPT gerou. O painel converte para WebP (capa com até 1600 px, corpo com 800 px de largura), grava em `static/img/ia-<slug>-capa.webp` ou `ia-<slug>-<n>.webp`, troca a capa ou põe a figura no texto, logo depois do primeiro parágrafo do intertítulo escolhido, com o crédito "Imagem ilustrativa". Depois é só **Salvar**.
 
 Dá para mudar a cena, o estilo e a legenda no próprio quadro, ou sugerir outra imagem. Posts sem o campo `imagens` ganham no painel uma sugestão de capa feita a partir do título.
+
+## Agente de posts automáticos
+
+A tarefa agendada que escreve posts (seg/qua/sex, 7h13) segue o **`AGENTE.md`**: tema de cada dia, editorias de notícias, checagem de fatos, SEO, imagens e quando o post entra como rascunho. Para mudar o agente, edite esse arquivo.
 
 ## Regras de texto
 
