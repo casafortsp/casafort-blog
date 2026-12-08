@@ -8,7 +8,7 @@
 //  - Salvar = commit na branch do PR (ou na main, para posts já publicados).
 //  - Aprovar e publicar = merge do PR; o GitHub Actions publica o blog em 1 a 2 minutos.
 //  - Pedir ajuste = comentário no PR. Descartar = fecha o PR (dá para reabrir no GitHub).
-import { setBase, parsePost, serializePost, withDefaults, postPage, order, todayBR, fmtDate, esc, CATS, KINDS, REQUIRED, LEFT } from '../assets/template.mjs';
+import { setBase, parsePost, serializePost, withDefaults, postPage, order, todayBR, fmtDate, esc, CATS, KINDS, REQUIRED, LEFT, promptImagem, imagensPadrao, IMG_CAPA_W, IMG_CORPO_W } from '../assets/template.mjs';
 
 const OWNER = 'casafortsp', REPO = 'casafort-blog', MAIN = 'main';
 const R = `/repos/${OWNER}/${REPO}`;
@@ -170,6 +170,8 @@ function checks(p) {
   if (!(fm.src || []).length) add('warn', 'Sem fontes', 'Posts de notícia precisam citar de onde veio a informação.');
   else add('ok', `${fm.src.length} fonte(s) citada(s)`);
   if (fm.cat !== LEFT && !fm.img) add('warn', 'Sem foto de capa');
+  const iaFalta = (fm.imagens || []).filter(it => !it.arquivo).length;
+  if (iaFalta) add('info', `${iaFalta} imagem(ns) do ChatGPT por fazer`, 'Veja o quadro “Imagens com o ChatGPT”, mais abaixo nesta coluna.');
   if (fm.draft) add('info', 'Marcado como rascunho', 'Não aparece no blog enquanto estiver marcado.');
   else if (fm.date > todayBR()) add('info', `Agendado para ${fmtDate(fm.date)}`, 'Entra no ar nesse dia, às 6h, depois de aprovado.');
   return out;
@@ -237,7 +239,7 @@ function fillFields() {
     if (el.type === 'checkbox') el.checked = !!w[k];
     else el.value = w[k] ?? (k === 'pos' ? 'center' : k === 'min' ? 5 : '');
   });
-  renderPairs('faq'); renderPairs('src'); renderGallery();
+  renderPairs('faq'); renderPairs('src'); renderGallery(); renderIA();
 }
 $('select[data-f=cat]').innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join('');
 $('select[data-f=kind]').innerHTML = KINDS.map(c => `<option>${esc(c)}</option>`).join('');
@@ -294,34 +296,145 @@ $('#upload').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   const p = S.cur;
   try {
-    loading('Preparando a foto...');
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / bmp.width);
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const dataUrl = c.toDataURL('image/webp', 0.82);
     const base = (file.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'foto').slice(0, 50);
-    let name = `${base}.webp`, n = 2;
-    while (S.allImages.includes(name) || (p.branchImgs || []).includes(name) || p.localImgs[name]) name = `${base}-${n++}.webp`;
-    loading('Enviando a foto...');
-    await putFile(`static/img/${name}`, dataUrl.split(',')[1], `Painel: nova foto ${name}`, p.branch);
-    p.localImgs[name] = dataUrl;
-    if (p.branch === MAIN) { S.images.unshift(name); S.allImages.push(name); } else (p.branchImgs ||= []).unshift(name);
+    const { name } = await uploadImage(file, IMG_CAPA_W, base);
     p.work.img = name; loading(); renderGallery(); touched();
     toast('Foto enviada e escolhida como capa. Lembre de salvar o post.');
   } catch (err) { fail(err); }
 });
 
+// converte para WebP (largura máxima maxW), escolhe um nome livre e grava em static/img/ na branch do post
+const imgTaken = (p, name) => S.allImages.includes(name) || (p.branchImgs || []).includes(name) || p.localImgs[name];
+async function uploadImage(file, maxW, base) {
+  const p = S.cur;
+  loading('Preparando a imagem...');
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, maxW / bmp.width);
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const dataUrl = c.toDataURL('image/webp', 0.82);
+  let name = `${base}.webp`, n = 2;
+  while (imgTaken(p, name)) name = `${base}-${n++}.webp`;
+  loading('Enviando a imagem...');
+  await putFile(`static/img/${name}`, dataUrl.split(',')[1], `Painel: nova imagem ${name}`, p.branch);
+  p.localImgs[name] = dataUrl;
+  if (p.branch === MAIN) { S.images.unshift(name); S.allImages.push(name); } else (p.branchImgs ||= []).unshift(name);
+  return { name, width: c.width, height: c.height };
+}
+
+// ---------- imagens com o ChatGPT ----------
+// A lista fica em "imagens" no front matter. Posts sem lista ganham uma sugestão de capa,
+// que só é gravada no post se alguém mexer nela.
+const iaItems = () => S.cur.work.imagens || (S.cur.iaDefault ||= imagensPadrao(S.cur.work));
+const iaKeep = () => { if (!S.cur.work.imagens) S.cur.work.imagens = iaItems(); return S.cur.work.imagens; };
+const CHATGPT = 'https://chatgpt.com/?q=';
+const h2List = () => { const d = document.createElement('div'); d.innerHTML = currentBody(); return [...d.querySelectorAll(':scope > h2')].map(h => h.textContent.trim()); };
+const iaPrompt = it => promptImagem(it, S.cur.work);
+function renderIA() {
+  const p = S.cur, items = iaItems(), heads = h2List();
+  $('#ia-list').innerHTML = items.length ? items.map((it, i) => {
+    const capa = it.onde === 'capa';
+    const opts = [...new Set([...(it.depois ? [it.depois] : []), ...heads])];
+    return `<div class="ia-item${it.arquivo ? ' done' : ''}">
+      <div class="ia-head"><b>${capa ? 'Capa do post' : `Imagem no corpo ${items.filter(x => x.onde !== 'capa').indexOf(it) + 1}`}</b>${it.arquivo ? '<span class="ok">✓ imagem enviada</span>' : ''}<button type="button" class="rm" data-ia-rm="${i}" title="Remover esta sugestão">×</button></div>
+      ${it.arquivo ? `<img class="ia-thumb" src="${esc(imgUrl(it.arquivo, p))}" alt="">` : ''}
+      ${capa ? '' : `<label>Entra depois do intertítulo<select data-ia="${i}:depois">${opts.map(h => `<option${h === it.depois ? ' selected' : ''}>${esc(h)}</option>`).join('')}<option value=""${!it.depois ? ' selected' : ''}>No fim do texto</option></select></label>`}
+      <label>O que a imagem mostra<textarea data-ia="${i}:cena" rows="4">${esc(it.cena || '')}</textarea></label>
+      <div class="two"><label>Estilo<select data-ia="${i}:estilo"><option value="foto"${(it.estilo || (capa ? 'foto' : 'ilustração')) === 'foto' ? ' selected' : ''}>Foto realista</option><option value="ilustração"${(it.estilo || (capa ? 'foto' : 'ilustração')) === 'ilustração' ? ' selected' : ''}>Ilustração</option></select></label>
+      ${capa ? '' : `<label>Legenda<input data-ia="${i}:legenda" value="${esc(it.legenda || '')}"></label>`}</div>
+      ${capa ? '' : `<label>Descrição da imagem (para o Google e leitores de tela)<input data-ia="${i}:alt" value="${esc(it.alt || '')}"></label>`}
+      <div class="ia-acts"><button type="button" class="button primary small" data-ia-copy="${i}">Copiar prompt</button><button type="button" class="button ghost small" data-ia-open="${i}">Abrir no ChatGPT ↗</button><button type="button" class="button ghost small" data-ia-up="${i}">${it.arquivo ? 'Trocar imagem' : 'Enviar imagem'}</button></div>
+      <details><summary>Ver o prompt completo</summary><pre id="ia-pre-${i}">${esc(iaPrompt(it))}</pre></details>
+    </div>`;
+  }).join('') : '<p class="hint">Nenhuma imagem sugerida.</p>';
+}
+$('#ia-list').addEventListener('input', e => {
+  const t = e.target.dataset.ia; if (!t) return;
+  const [i, k] = t.split(':'), it = iaKeep()[+i];
+  if (e.target.value.trim() || k === 'cena') it[k] = e.target.value; else delete it[k];
+  const pre = $('#ia-pre-' + i); if (pre) pre.textContent = iaPrompt(it);
+  touched();
+});
+$('#ia-list').addEventListener('change', e => { if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
+}
+let iaUpIdx = -1;
+$('#ia-list').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const items = iaItems();
+  if (b.dataset.iaRm !== undefined) {
+    if (!(await modal({ title: 'Remover esta sugestão de imagem?', html: '<p>Só some daqui. Se a imagem já foi enviada, ela continua no post.</p>', ok: 'Remover', danger: true }))) return;
+    iaKeep().splice(+b.dataset.iaRm, 1); renderIA(); touched();
+  } else if (b.dataset.iaCopy !== undefined) {
+    toast(await copyText(iaPrompt(items[+b.dataset.iaCopy])) ? 'Prompt copiado. Abra o ChatGPT, cole (Ctrl+V) e envie.' : 'Não consegui copiar. Abra “Ver o prompt completo” e copie à mão.', false);
+  } else if (b.dataset.iaOpen !== undefined) {
+    const txt = iaPrompt(items[+b.dataset.iaOpen]);
+    await copyText(txt);
+    open(CHATGPT + encodeURIComponent(txt), '_blank', 'noopener');
+    toast('Abri o ChatGPT com o pedido. Se ele não aparecer escrito lá, cole com Ctrl+V (o prompt já está copiado).');
+  } else if (b.dataset.iaUp !== undefined) {
+    iaUpIdx = +b.dataset.iaUp; $('#ia-file').click();
+  }
+});
+$('#ia-add').addEventListener('click', () => {
+  const heads = h2List();
+  iaKeep().push({ onde: 'corpo', estilo: 'ilustração', depois: heads[0] || '', cena: '', alt: '', legenda: '' });
+  renderIA(); touched();
+  $('#ia-list .ia-item:last-child textarea').focus();
+});
+$('#ia-file').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file || iaUpIdx < 0) return;
+  const p = S.cur, it = iaKeep()[iaUpIdx], capa = it.onde === 'capa';
+  try {
+    const n = capa ? 'capa' : String(p.work.imagens.filter(x => x.onde !== 'capa').indexOf(it) + 1);
+    const img = await uploadImage(file, capa ? IMG_CAPA_W : IMG_CORPO_W, `ia-${p.id}-${n}`.slice(0, 60));
+    if (capa) { p.work.img = img.name; p.work.pos = 'center'; }
+    else placeFigure(it, img);
+    it.arquivo = img.name;
+    loading(); fillFields(); touched(); if (!capa) renderPreview();
+    toast(capa ? 'Imagem enviada e escolhida como capa. Lembre de salvar o post.' : 'Imagem enviada e colocada no texto. Confira na prévia e salve o post.');
+  } catch (err) { fail(err); }
+});
+// põe (ou troca) a figura no corpo: logo depois do 1º parágrafo do intertítulo escolhido
+function placeFigure(it, img) {
+  const d = document.createElement('div'); d.innerHTML = currentBody();
+  const html = `<figure class="ia"><img src="/img/${img.name}" alt="${esc(it.alt || it.legenda || '')}" width="${img.width}" height="${img.height}" loading="lazy">${it.legenda ? `<figcaption><span>${esc(it.legenda)}</span><b>Imagem ilustrativa</b></figcaption>` : '<figcaption><b>Imagem ilustrativa</b></figcaption>'}</figure>`;
+  const t = document.createElement('div'); t.innerHTML = html; const fig = t.firstElementChild;
+  const old = it.arquivo && [...d.querySelectorAll('figure')].find(f => f.querySelector('img')?.getAttribute('src') === '/img/' + it.arquivo);
+  if (old) old.replaceWith(fig);
+  else {
+    const h = it.depois && [...d.querySelectorAll(':scope > h2')].find(x => x.textContent.trim().toLowerCase() === it.depois.trim().toLowerCase());
+    if (!h) d.append(fig);
+    else {
+      let at = h, n = h.nextElementSibling;
+      if (n && n.tagName === 'P') at = n;
+      at.after(fig);
+    }
+  }
+  setBody(d.innerHTML.replace(/<\/(p|h2|h3|ul|figure|div)>(?!\n)/g, '</$1>\n').trim());
+}
+// troca o corpo inteiro (por código), sem perder o que foi digitado na prévia
+let freshBody = false;
+function setBody(html) {
+  bodyDirty = true;
+  if (codeMode) { $('#code').value = html; return; }
+  S.cur.workBody = html; freshBody = true;
+}
+
 // ---------- prévia editável ----------
 function currentBody() {
   if (codeMode) return $('#code').value;
-  if (!bodyDirty) return S.cur.workBody;
+  if (!bodyDirty || freshBody) return S.cur.workBody;
   const art = frame.contentDocument?.getElementById('cf-edit');
   return art ? cleanBody(art) : S.cur.workBody;
 }
 function cleanBody(art) {
   const root = art.cloneNode(true);
   root.querySelectorAll('[data-cf-fixed]').forEach(n => n.remove());
+  // fotos mostradas a partir da proposta ou do envio voltam para o endereço do blog (/img/nome)
+  root.querySelectorAll('img[data-cf-src]').forEach(n => { n.setAttribute('src', n.dataset.cfSrc); n.removeAttribute('data-cf-src'); });
   root.querySelectorAll('font').forEach(unwrap);
   root.querySelectorAll('b').forEach(n => rename(n, 'strong'));
   root.querySelectorAll('i').forEach(n => rename(n, 'em'));
@@ -344,16 +457,22 @@ function rename(n, tag) { const m = document.createElement(tag); for (const a of
 
 function renderPreview() {
   const p = S.cur; if (!p) return;
-  if (bodyDirty && !codeMode) { p.workBody = currentBody(); }
+  if (bodyDirty && !codeMode && !freshBody) { p.workBody = currentBody(); }
   const others = order(S.posts.filter(x => !x.error && x.id !== p.id && !x.fm.draft && x.fm.date <= todayBR()).map(x => withDefaults(x.id, x.fm, x.body)));
   const post = withDefaults(p.id, p.work, p.workBody);
   let html = postPage(post, others, { edit: true });
   // fotos que ainda não estão no blog (só na proposta ou recém-enviadas)
   html = html.replace(IMG_RE, (m, q, n) => q + imgUrl(decodeURIComponent(n), p));
+  // no corpo editável, guarda o endereço original da foto para gravar certo
+  html = html.replace(/<img ([^>]*?)src="([^"]+)"/g, (m, a, src) => {
+    const name = Object.entries(p.localImgs).find(([, v]) => v === src)?.[0] || (src.match(/\/static\/img\/([^/"?]+)$/) || [])[1];
+    return name && !/data-cf-src/.test(a) ? `<img ${a}data-cf-src="/img/${decodeURIComponent(name)}" src="${src}"` : m;
+  });
   html = html.replace('</head>', `<style>#cf-edit:focus{outline:none}#cf-edit [data-cf-fixed]{opacity:.85}#cf-edit>*:not([data-cf-fixed]):hover{outline:2px dashed rgba(255,154,22,.6);outline-offset:4px}</style></head>`);
   const y = firstRender ? 0 : frame.contentWindow?.scrollY || 0; firstRender = false;
   frame.onload = () => {
     const d = frame.contentDocument, w = frame.contentWindow;
+    freshBody = false;
     w.scrollTo(0, y);
     d.addEventListener('click', e => { const a = e.target.closest('a'); if (a) e.preventDefault(); }, true);
     d.addEventListener('submit', e => e.preventDefault(), true);

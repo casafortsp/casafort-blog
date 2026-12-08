@@ -212,3 +212,45 @@ export function postPage(p, posts, { edit = false } = {}) {
   if (p.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(q => ({ '@type': 'Question', name: q[0], acceptedAnswer: { '@type': 'Answer', text: q[1] } })) });
   return page({ title: p.seo, desc: p.desc, canonical: url, image: hero, type: 'article', ld, body });
 }
+
+// ---------- imagens feitas no ChatGPT ----------
+// Cada post pode trazer no front matter a lista "imagens", com a cena de cada imagem sugerida:
+//   { "onde": "capa", "estilo": "foto", "cena": "..." }
+//   { "onde": "corpo", "depois": "Texto do intertítulo", "estilo": "ilustração", "cena": "...", "alt": "...", "legenda": "..." }
+// O painel junta a cena com as regras abaixo (formato, cores do site, o que evitar) e mostra
+// o prompt pronto para colar no ChatGPT. Depois que a imagem é enviada pelo painel, o item
+// ganha "arquivo" (nome em static/img/). O gerador do blog ignora este campo.
+export const IMG_CAPA_W = 1600, IMG_CORPO_W = 800;
+const ESTILOS = {
+  foto: 'Fotografia realista, luz natural, aparência de foto jornalística feita no Brasil, cores naturais.',
+  'ilustração': 'Ilustração digital editorial, formas simples e limpas, estilo flat com leve textura, sem aparência de foto.'
+};
+export function promptImagem(it, p = {}) {
+  const capa = it.onde === 'capa';
+  const estilo = ESTILOS[it.estilo] || ESTILOS[capa ? 'foto' : 'ilustração'];
+  return [
+    `Crie uma imagem para o blog da CASA FORT Cooperativa Habitacional, post "${p.title || ''}".`,
+    '',
+    `Cena: ${String(it.cena || '').trim()}`,
+    '',
+    `Estilo: ${estilo}`,
+    capa
+      ? 'Formato: horizontal, proporção 16:9 (1600 x 900 px). É a capa do post: o título entra por cima, no canto inferior esquerdo, então deixe essa área mais calma, sem detalhes importantes. O assunto principal fica no centro ou à direita.'
+      : 'Formato: horizontal, proporção 3:2, para ser exibida com cerca de 800 px de largura no meio do texto. Composição simples, que se entenda bem nesse tamanho.',
+    'Cores: tons naturais, com toques do azul-marinho (#123765) e do laranja (#ff9a16) do site, e fundo claro creme (#f5f1e8) quando houver fundo liso.',
+    '',
+    'Evite (muito importante):',
+    '- Qualquer texto, letra, número ou placa legível na imagem. Placas, fachadas, ônibus e trens sem escrita.',
+    '- Logotipos e marcas: não desenhe o logo da CASA FORT, do Metrô, da CPTM, da Prefeitura nem de nenhuma empresa ou time.',
+    '- Mostrar um lugar real de um jeito que pareça foto verdadeira de um local específico: a cena é ilustrativa e genérica.',
+    '- Pessoas com rosto ou mãos deformados, poses artificiais, aparência de banco de imagens. Pessoas brasileiras, de idades e tons de pele variados, vestidas de forma simples.',
+    '- Marcas d\'água, bordas, molduras e colagens.',
+    '',
+    'Entregue uma única imagem.'
+  ].join('\n');
+}
+// Sugestão de capa para posts que ainda não têm a lista "imagens".
+export function imagensPadrao(p = {}) {
+  const lugar = p.cat === LEFT ? 'na Zona Leste de São Paulo' : p.cat === 'Núcleo Peruíbe' ? 'em Peruíbe, no litoral sul de São Paulo' : 'no Brasil';
+  return [{ onde: 'capa', estilo: 'foto', cena: `Cena que represente o assunto do post "${p.title || ''}", ${lugar}. ${p.ex || ''}`.trim() }];
+}
