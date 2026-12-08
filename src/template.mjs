@@ -159,16 +159,16 @@ export function home(posts) {
    <h1><span class="hero-title-main">Seu apto na praia,</span><span class="hero-title-support">passo a passo.</span><span class="hero-tagline">Dicas, novidades do programa e tudo sobre o Condomínio CASA FORT Peruíbe I para você tomar sua decisão com segurança.</span></h1>
   </div><a class="button primary" href="#todos">Ver todos os posts</a></div>
  </section>
- <section class="steps-section featured">
+ ${f ? `<section class="steps-section featured">
   <a class="steps-visual" href="/${f.id}/"><img src="/img/${f.img || 'hero-peruibe.webp'}" alt="" style="object-position:${esc(f.pos)}"><div class="steps-visual-copy"><p class="eyebrow light">Em destaque · ${esc(f.cat)}</p><h2>${esc(f.title)}</h2><p>${esc(f.ex)}</p><span class="button primary">Ler post</span></div></a>
   <div class="steps-list"><p class="list-title">Últimos posts</p>
    ${rest.slice(0, 4).map((p, i) => `<a class="step-link" href="/${p.id}/"><span>0${i + 1}</span><div><h3>${esc(p.title)}</h3><p>${esc(p.ex)}</p><small>${esc(p.cat)} · ${fmtDate(p.date)}</small></div></a>`).join('')}
   </div>
  </section>
- <div class="blog-filter-band"><div class="blog-filter" role="group" aria-label="Filtrar posts por assunto">${cats.map((c, i) => `<button type="button" data-filter="${esc(c)}" aria-pressed="${i === 0}"><span>${String(i + 1).padStart(2, '0')}</span>${esc(c)}</button>`).join('')}</div></div>
+ <div class="blog-filter-band"><div class="blog-filter" role="group" aria-label="Filtrar posts por assunto">${cats.map((c, i) => `<button type="button" data-filter="${esc(c)}" aria-pressed="${i === 0}"><span>${String(i + 1).padStart(2, '0')}</span>${esc(c)}</button>`).join('')}</div></div>` : ''}
  <section class="posts-section" id="todos">
   <div class="posts-head"><div><p class="eyebrow" id="posts-eyebrow">Todos os assuntos</p><h2 id="posts-title">Todos os posts</h2></div><p>Notícias e guias sobre o Programa Habitacional CASA FORT, o Núcleo Peruíbe e o Núcleo Leste SP.</p></div>
-  <div class="posts-grid">${posts.map(card).join('')}</div>
+  ${posts.length ? `<div class="posts-grid">${posts.map(card).join('')}</div>` : '<p>Novos posts em breve.</p>'}
  </section>`;
   return page({
     title: 'Blog CASA FORT | Cooperativa habitacional e apê na praia',
