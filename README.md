@@ -26,7 +26,11 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
  "pos": "center",
  "min": 4,
  "faq": [["Pergunta?", "Resposta."]],
- "src": [["Nome da fonte (dd/mm/aaaa)", "https://link-da-fonte"]]
+ "src": [["Nome da fonte (dd/mm/aaaa)", "https://link-da-fonte"]],
+ "imagens": [
+  {"onde": "capa", "estilo": "foto", "cena": "O que a foto de capa mostra, com detalhes."},
+  {"onde": "corpo", "depois": "Intertítulo", "estilo": "ilustração", "cena": "O que a imagem mostra.", "alt": "Descrição curta da imagem", "legenda": "Legenda que aparece embaixo"}
+ ]
 }
 ---
 <p class="lede">Primeiro parágrafo, em destaque.</p>
@@ -53,6 +57,7 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 | `src` | não | Fontes consultadas |
 | `updated` | não | Data da última atualização (`AAAA-MM-DD`) |
 | `draft` | não | `true` para não publicar |
+| `imagens` | sim, em post novo | Imagens sugeridas para fazer no ChatGPT (veja abaixo) |
 | `rank` | não | Ordem fixa dos posts antigos; posts novos não precisam |
 
 ### Blocos de HTML disponíveis no corpo
@@ -62,6 +67,28 @@ Formato do arquivo: um bloco JSON entre duas linhas `---`, e depois o corpo em H
 - `<ul>`, `<h2>`, `<h3>`, `<strong>`, links internos como `<a href="/outro-slug/">`
 - Imagem: `<figure><img src="/img/arquivo.webp" alt="descrição"><figcaption><span>Legenda</span><b>Crédito</b></figcaption></figure>`
 - Tabela comparativa: `<div class="scroll"><table class="compare">...</table></div>`
+
+## Imagens feitas no ChatGPT
+
+Todo post novo traz no campo `imagens` a descrição de cada imagem que ele precisa: **uma capa** (`"onde": "capa"`) e as **imagens do corpo** (`"onde": "corpo"`), pelo menos 1, ou 2 se a leitura passar de 4 minutos. Posts sobre o próprio condomínio podem ficar sem capa sugerida, porque já têm fotos reais (`"imagens": []` quando não há nada a fazer).
+
+| Chave | O que é |
+|---|---|
+| `onde` | `capa` ou `corpo` |
+| `cena` | O que a imagem mostra, em português, com detalhes: pessoas, lugar, hora do dia, clima. Cena genérica e ilustrativa, nunca a "foto" de um lugar real específico |
+| `estilo` | `foto` (foto realista) ou `ilustração` (mapas esquemáticos, etapas, comparações) |
+| `depois` | Só no corpo: texto exato do intertítulo (`<h2>`) depois do qual a imagem entra |
+| `alt` | Só no corpo: descrição curta da imagem, para o Google e leitores de tela |
+| `legenda` | Só no corpo: legenda embaixo da imagem |
+| `arquivo` | Preenchido pelo painel quando a imagem é enviada (não escreva à mão) |
+
+No painel, o quadro **Imagens com o ChatGPT** junta a cena com as regras fixas (em `promptImagem`, no `src/template.mjs`): formato (capa 16:9 com área calma no canto inferior esquerdo para o título; corpo 3:2 para cerca de 800 px de largura), as cores do site (azul-marinho #123765, laranja #ff9a16, creme #f5f1e8) e o que evitar (texto e letras na imagem, logotipos inventados ou de empresas, lugar real retratado como se fosse foto, pessoas deformadas, marcas d'água). Os botões:
+
+- **Copiar prompt**: copia o pedido completo para colar no ChatGPT.
+- **Abrir no ChatGPT**: abre o ChatGPT com o pedido já escrito (e também copiado, caso ele não apareça).
+- **Enviar imagem**: escolha o arquivo que o ChatGPT gerou. O painel converte para WebP (capa com até 1600 px, corpo com 800 px de largura), grava em `static/img/ia-<slug>-capa.webp` ou `ia-<slug>-<n>.webp`, troca a capa ou põe a figura no texto, logo depois do primeiro parágrafo do intertítulo escolhido, com o crédito "Imagem ilustrativa". Depois é só **Salvar**.
+
+Dá para mudar a cena, o estilo e a legenda no próprio quadro, ou sugerir outra imagem. Posts sem o campo `imagens` ganham no painel uma sugestão de capa feita a partir do título.
 
 ## Regras de texto
 
@@ -79,6 +106,7 @@ Página para revisar, editar e publicar posts sem mexer no GitHub: **blog.casafo
 
 - **Fila de revisão:** cada pull request aberto que traz arquivos `posts/*.html` aparece como um post aguardando revisão.
 - **Editor:** prévia com o visual real do blog (usa o mesmo `src/template.mjs` do gerador), texto editável direto na prévia, campos de título, resumo, Google (com contador de letras e simulação do resultado), data, núcleo, tipo, foto de capa (galeria ou envio de foto nova, convertida para WebP), perguntas frequentes e fontes. Vista de computador, celular e código HTML.
+- **Imagens com o ChatGPT:** prompt pronto para cada imagem do post, botão de copiar e envio da imagem gerada (veja "Imagens feitas no ChatGPT").
 - **Checagem automática:** campos obrigatórios, tamanho do título e da descrição, menção a "Casa Fort" e "cooperativa habitacional", aviso de "comprar" (usar "adquirir"), fontes e foto.
 - **Botões:** *Salvar* (commit na branch do PR), *Aprovar e publicar* (merge do PR; o Actions publica), *Pedir ajuste* (comentário no PR), *Descartar* (fecha o PR). Em posts já publicados, *Salvar e publicar* grava direto na `main` e *Excluir* apaga o arquivo do post na `main`.
 - **Pauta:** o botão *Ver pauta de posts* mostra o `PAUTA.md` dentro do painel (com a próxima data destacada). Se a pauta ainda estiver num PR, aparece o botão *Aprovar pauta* (merge do PR).

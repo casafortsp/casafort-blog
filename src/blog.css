@@ -78,7 +78,7 @@ body{overflow-x:clip}
 .article figure{margin:30px 0;border-radius:10px;overflow:hidden;background:#eceef0}
 .article figure img{width:100%;height:auto}
 .article figcaption{background:var(--navy-dark);color:#fff;font-size:.82rem;padding:10px 14px;display:flex;justify-content:space-between;gap:12px}
-.article figcaption b{color:#ffd085}
+.article figcaption b,.article figcaption strong{color:#ffd085}
 .duo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:26px 0}
 .duo .unit{background:#f7f5ef;border:1px solid #d9dde4;border-radius:18px;padding:22px;color:var(--navy)}
 .duo .unit small{color:#59616d;letter-spacing:.14em;font-size:.66rem;font-weight:900;display:block}
