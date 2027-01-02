@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 1010" width="700" height="1010" role="img" aria-labelledby="t d">
+<title id="t">Linha do tempo da devolução de valores na Casa Fort Cooperativa Habitacional</title>
+<desc id="d">Cinco etapas: adesão com ciência do Estatuto e do Regimento; pedido de saída por carta; deliberação em Assembleia Geral com base no balanço; cálculo das quotas integralizadas corrigidas pelo IPCA com desconto de 20%; pagamento no mesmo prazo e forma dos pagamentos feitos.</desc>
+<style>
+.h{font:800 30px Arial,Helvetica,sans-serif;fill:#fff;letter-spacing:-.5px}
+.s{font:700 17px Arial,Helvetica,sans-serif;fill:#ffd085;letter-spacing:2px}
+.n{font:800 30px Arial,Helvetica,sans-serif;fill:#081d38}
+.k{font:800 28px Arial,Helvetica,sans-serif;fill:#123765}
+.b{font:400 24px Arial,Helvetica,sans-serif;fill:#4f5868}
+.r{font:700 15px Arial,Helvetica,sans-serif;fill:#ff9a16;letter-spacing:1px}
+.f{font:400 18px Arial,Helvetica,sans-serif;fill:#fff}
+.fb{font:700 22px Arial,Helvetica,sans-serif;fill:#ffd085}
+</style>
+<rect width="700" height="1010" fill="#f5f1e8"/>
+<rect width="700" height="120" fill="#081d38"/>
+<rect y="117" width="700" height="3" fill="#ff9a16"/>
+<text x="40" y="50" class="s">CASA FORT COOPERATIVA HABITACIONAL</text>
+<text x="40" y="92" class="h">Saída e devolução, passo a passo</text>
+<line x1="70" y1="190" x2="70" y2="810" stroke="#ff9a16" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>
+<g>
+<circle cx="70" cy="190" r="30" fill="#ff9a16"/><text x="70" y="201" text-anchor="middle" class="n">1</text>
+<text x="125" y="170" class="r">REGIMENTO, ART. I</text>
+<text x="125" y="202" class="k">Na adesão</text>
+<text x="125" y="236" class="b">Você recebe o Estatuto e o Regimento e</text>
+<text x="125" y="266" class="b">declara, de próprio punho, que concorda.</text>
+</g>
+<g>
+<circle cx="70" cy="345" r="30" fill="#ff9a16"/><text x="70" y="356" text-anchor="middle" class="n">2</text>
+<text x="125" y="325" class="r">ESTATUTO, ART. 18</text>
+<text x="125" y="357" class="k">Pedido de saída</text>
+<text x="125" y="391" class="b">Carta de próprio punho ao Conselho</text>
+<text x="125" y="421" class="b">Administrativo. O pedido não é negado.</text>
+</g>
+<g>
+<circle cx="70" cy="500" r="30" fill="#ff9a16"/><text x="70" y="511" text-anchor="middle" class="n">3</text>
+<text x="125" y="480" class="r">ASSEMBLEIA GERAL</text>
+<text x="125" y="512" class="k">Balanço e Assembleia Geral</text>
+<text x="125" y="546" class="b">A devolução é deliberada em Assembleia,</text>
+<text x="125" y="576" class="b">com base no balanço da cooperativa.</text>
+</g>
+<g>
+<circle cx="70" cy="655" r="30" fill="#ff9a16"/><text x="70" y="666" text-anchor="middle" class="n">4</text>
+<text x="125" y="635" class="r">ESTATUTO, ART. 9º</text>
+<text x="125" y="667" class="k">Cálculo do valor</text>
+<text x="125" y="701" class="b">Quotas integralizadas + IPCA, menos</text>
+<text x="125" y="731" class="b">20%. Os fundos não entram na conta.</text>
+</g>
+<g>
+<circle cx="70" cy="810" r="30" fill="#ff9a16"/><text x="70" y="821" text-anchor="middle" class="n">5</text>
+<text x="125" y="790" class="r">REGIMENTO, ART. XIII E XIV</text>
+<text x="125" y="822" class="k">Pagamento</text>
+<text x="125" y="856" class="b">No mesmo prazo e forma em que você pagou,</text>
+<text x="125" y="886" class="b">dentro do limite anual da cooperativa.</text>
+</g>
+<rect y="930" width="700" height="80" fill="#123765"/>
+<text x="40" y="964" class="fb">Prazo para pedir: até 5 anos após a saída</text>
+<text x="40" y="992" class="f">Não é no ato: o dinheiro está investido na obra de todos.</text>
+</svg>
